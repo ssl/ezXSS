@@ -266,15 +266,31 @@ class UsersController extends Controller
     }
 
     /**
-     * Map raw user rows through User::safe() (strips the password hash + 2FA secret).
+     * Safe fields for one user row (User::safe); another user's notepad is left out.
+     *
+     * @param array $row
+     * @return array
+     */
+    private function safeFor($row)
+    {
+        $safe = User::safe($row);
+        if ((int) $row['id'] !== (int) Auth::id()) {
+            unset($safe['notepad']);
+        }
+        return $safe;
+    }
+
+    /**
+     * Safe fields for a list of user rows.
      *
      * @param array $rows
+     * @return array
      */
     private function safeRows($rows)
     {
         $out = array();
         foreach ($rows as $row) {
-            $out[] = User::safe($row);
+            $out[] = $this->safeFor($row);
         }
         return $out;
     }
@@ -316,7 +332,7 @@ class UsersController extends Controller
             throw $e;
         }
 
-        return User::safe(User::find($id));
+        return $this->safeFor(User::find($id));
     }
 
     /**
@@ -339,7 +355,7 @@ class UsersController extends Controller
             throw new HttpException(404, 'User not found');
         }
 
-        $safe = User::safe($user);
+        $safe = $this->safeFor($user);
         $safe['capabilities'] = Permissions::effective($user);
         return $safe;
     }
@@ -485,7 +501,7 @@ class UsersController extends Controller
             Token::revokeSessionsExcept($id, $exceptId);
         }
 
-        return User::safe(User::find($id));
+        return $this->safeFor(User::find($id));
     }
 
     /**
