@@ -115,7 +115,7 @@ class Config
     {
         $path = strtolower(trim((string) self::get('PANEL_PATH', 'manage'), " /"));
         $taken = array('api', 'callback', 'beacon', 's', 'assets', '.well-known');
-        if (!preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/', $path) || in_array($path, $taken, true)) {
+        if (!preg_match('/^[a-z0-9][a-z0-9-]{0,63}$/', $path) || in_array($path, $taken, true)) {
             return 'manage';
         }
         return $path;
