@@ -719,8 +719,32 @@ class Upgrader
         $db->exec("ALTER TABLE `payloads` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         $db->exec("ALTER TABLE `payloads` MODIFY `user_id` INT UNSIGNED NOT NULL DEFAULT 0");
         $db->exec("ALTER TABLE `payloads` MODIFY `spider` TINYINT(1) NOT NULL DEFAULT 0");
+        if (!self::indexExists('payloads', 'uq_payloads_identifier')) {
+            self::renameDuplicateIdentifiers($db);
+        }
         self::ensureUniqueIndex($db, 'payloads', 'uq_payloads_identifier', '`identifier`');
         self::ensureIndex($db, 'payloads', 'idx_payloads_user', '`user_id`');
+    }
+
+    /**
+     * Give every payload but the oldest of a duplicated identifier a unique /duplicate-{id} path, so the unique key fits.
+     *
+     * @param object $db
+     */
+    private static function renameDuplicateIdentifiers($db)
+    {
+        $dups = $db->query(
+            "SELECT `identifier`, MIN(`id`) AS `keep` FROM `payloads` GROUP BY `identifier` HAVING COUNT(*) > 1"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $sel = $db->prepare("SELECT `id`, `identifier` FROM `payloads` WHERE `identifier` = ? AND `id` <> ?");
+        $upd = $db->prepare("UPDATE `payloads` SET `identifier` = ? WHERE `id` = ?");
+        foreach ($dups as $dup) {
+            $sel->execute(array($dup['identifier'], (int) $dup['keep']));
+            foreach ($sel->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $suffix = '/duplicate-' . (int) $row['id'];
+                $upd->execute(array(substr((string) $row['identifier'], 0, 500 - strlen($suffix)) . $suffix, (int) $row['id']));
+            }
+        }
     }
 
     /**
