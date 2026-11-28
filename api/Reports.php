@@ -277,6 +277,7 @@ class ReportsController extends Controller
      */
     public function doCreateShare($id, $body)
     {
+        $this->cap('report.view');
         $this->cap('report.share');
         $this->ensureReport($id);
         $this->access($id, 'edit');
@@ -360,6 +361,7 @@ class ReportsController extends Controller
             throw new HttpException(404, 'Share not found');
         }
 
+        $this->cap('report.view');
         $this->cap('report.share');
         $reportId = (int) $share['report_id'];
 
