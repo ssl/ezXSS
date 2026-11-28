@@ -546,6 +546,11 @@ class CallbackController extends Controller
             }
 
             $data->screenshotBase = base64_encode($decoded);
+            if (Compression::isStoredScreenshotFile($data->screenshotBase)) {
+                // A value shaped like a stored file name would point at another report's screenshot file.
+                $data->screenshotBase = '';
+                return;
+            }
 
             if ((string) Setting::get('storescreenshot', '0') === '0') {
                 $data->screenshotDecoded = $decoded;

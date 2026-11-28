@@ -561,7 +561,8 @@ class Report extends Model
         $id = (int) $id;
 
         $blob = self::query()->from(self::TABLE_DATA)->where('report_id', $id)->first();
-        if ($blob && isset($blob['screenshot']) && Compression::isStoredScreenshotFile((string) $blob['screenshot'])) {
+        if ($blob && isset($blob['screenshot']) && Compression::isStoredScreenshotFile((string) $blob['screenshot'])
+            && (int) self::query()->from(self::TABLE_DATA)->where('screenshot', (string) $blob['screenshot'])->count() <= 1) {
             $file = FRAMEWORK_ROOT . '/assets/img/report-' . $blob['screenshot'] . '.png';
             if (is_file($file)) {
                 @unlink($file);
