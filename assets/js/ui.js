@@ -398,6 +398,7 @@ window.EZ = window.EZ || {};
     dom.on(m, "keydown", function (e) {
       if (e.key === "Escape") { settle(false); }
       else if (e.key === "Enter") {
+        if (e.target && e.target.tagName === "BUTTON") { return; }
         var ok = document.getElementById("confirm-ok");
         if (ok && !ok.classList.contains("btn--danger")) { settle(true); }
       }
