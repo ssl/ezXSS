@@ -62,7 +62,6 @@ class Migrator
                 $stmt = $this->db()->prepare("INSERT INTO `migrations` (`filename`) VALUES (?)");
                 $stmt->execute(array($filename));
             } catch (Exception $e) {
-
                 error_log('ezXSS: migration ' . $filename . ' failed: ' . $e->getMessage());
                 throw new HttpException(500, "Migration {$filename} failed");
             }
@@ -147,7 +146,7 @@ class Migrator
     /**
      * Already-applied migration filenames.
      *
-     * @return bool
+     * @return array
      */
     private function appliedFilenames()
     {
@@ -159,7 +158,7 @@ class Migrator
      * Check whether a table exists in the current database.
      *
      * @param string $table
-     * @return int
+     * @return bool
      */
     private function tableExists($table)
     {
@@ -207,7 +206,6 @@ class Migrator
             }
 
             if (!$inSingle && !$inDouble) {
-
                 if ($ch === '-' && $next === '-') {
                     $inLineComment = true;
                     $i++;
@@ -225,7 +223,6 @@ class Migrator
             }
 
             if ($ch === "'" && !$inDouble) {
-
                 if ($inSingle && $next === "'") {
                     $buffer .= "''";
                     $i++;

@@ -48,18 +48,6 @@ class Totp
     }
 
     /**
-     * Current TOTP code for a base32 secret.
-     *
-     * @param string $secret
-     * @param int $time
-     */
-    public static function codeAt($secret, $time = null)
-    {
-        $key = self::base32Decode($secret);
-        return self::totpAt($key, $time);
-    }
-
-    /**
      * Verify a submitted code against a base32 secret with +/-$window tolerance.
      *
      * @param string $secret
@@ -96,9 +84,7 @@ class Totp
     }
 
     /**
-     * Verify a code and then burn it: a code that passes is recorded so the same
-     * code cannot be replayed within its validity window. $scopeKey isolates the
-     * marker per account (e.g. 'u' . $userId).
+     * Verify a code once: a passing code is recorded so it cannot be replayed within its window.
      *
      * @param string $secret
      * @param string $code
@@ -143,7 +129,6 @@ class Totp
      */
     public static function hotp($key, $counter, $digits = self::DIGITS)
     {
-
         $binCounter = pack('N*', 0) . pack('N*', $counter);
         $hash = hash_hmac('sha1', $binCounter, $key, true);
 
@@ -159,8 +144,8 @@ class Totp
 
     /**
      * base32-encode raw bytes.
-     * 
-     * @param array $data
+     *
+     * @param string $data
      * @return string
      */
     public static function base32Encode($data)
@@ -185,8 +170,8 @@ class Totp
 
     /**
      * base32-decode a string into raw bytes.
-     * 
-     * @param array $data
+     *
+     * @param string $data
      * @return string
      */
     public static function base32Decode($data)

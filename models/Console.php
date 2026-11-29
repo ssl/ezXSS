@@ -5,6 +5,11 @@ class Console extends Model
     protected static $primaryKey = 'id';
 
     /**
+     * console.client_id column width.
+     */
+    const LIMIT_CLIENT = 50;
+
+    /**
      * console.origin column width (sessions.origin is 255).
      */
     const LIMIT_ORIGIN = 500;
@@ -41,7 +46,7 @@ class Console extends Model
     public static function add($clientId, $origin, $payload, $command)
     {
         return (int) self::query()->insert(array(
-            'client_id' => substr((string) $clientId, 0, 50),
+            'client_id' => substr((string) $clientId, 0, self::LIMIT_CLIENT),
             'origin'    => substr((string) $origin, 0, self::LIMIT_ORIGIN),
             'payload'   => substr((string) $payload, 0, self::LIMIT_PAYLOAD),
             'command'   => (string) $command,
@@ -50,8 +55,7 @@ class Console extends Model
     }
 
     /**
-     * Pull the next queued command for a client/origin/payload: the oldest `executed = 0`, claimed
-     * atomically with a compare-and-set so two concurrent pings never run the same command twice.
+     * Claim the oldest queued command for a client/origin/payload atomically.
      *
      * @param string $clientId
      * @param string $origin
@@ -61,7 +65,7 @@ class Console extends Model
     public static function getNext($clientId, $origin, $payload = null)
     {
         $db = Database::getInstance();
-        $clientId = substr((string) $clientId, 0, 50);
+        $clientId = substr((string) $clientId, 0, self::LIMIT_CLIENT);
         $origin = substr((string) $origin, 0, self::LIMIT_ORIGIN);
 
         $where = '`client_id` = ? AND `origin` = ? AND `executed` = 0';
@@ -100,7 +104,7 @@ class Console extends Model
     public static function listFor($clientId, $origin, $payload = null)
     {
         $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, 50))
+            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
             ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
         self::scopePayload($q, $payload);
         return $q->orderBy('id', 'ASC')->get();
@@ -117,7 +121,7 @@ class Console extends Model
     public static function hasPending($clientId, $origin, $payload = null)
     {
         $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, 50))
+            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
             ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN))
             ->where('executed', 0);
         self::scopePayload($q, $payload);
@@ -134,7 +138,7 @@ class Console extends Model
     public static function deleteFor($clientId, $origin, $payload = null)
     {
         $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, 50))
+            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
             ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
         self::scopePayload($q, $payload);
         $q->delete();

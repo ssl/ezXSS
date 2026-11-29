@@ -100,7 +100,7 @@ class CallbackController extends Controller
     /**
      * Validate an attach request against its token and write the field.
      *
-     * @param array $data
+     * @param object $data
      */
     protected function processAttach($data)
     {
@@ -197,7 +197,7 @@ class CallbackController extends Controller
     /**
      * Process a decoded callback object: derive fields, apply filters, dedupe.
      *
-     * @param array $data
+     * @param object $data
      */
     public function process($data)
     {
@@ -267,7 +267,7 @@ class CallbackController extends Controller
     /**
      * Duplicate-aware store + alert, applying the filter-save / filter-alert settings.
      *
-     * @param array $data
+     * @param object $data
      */
     private function storeAndAlert($data)
     {
@@ -322,13 +322,7 @@ class CallbackController extends Controller
             $data->id = $reportId;
             $data->domain = defined('HOST') ? HOST : '';
 
-            $nonce = $this->beaconNonce($data);
-            if ($nonce !== '') {
-                try {
-                    Report::linkBeaconNonce($nonce, $reportId);
-                } catch (Throwable $e) {
-                }
-            }
+            $this->linkNonce($data, $reportId);
 
             $reportArray = Report::getFull($reportId);
 
@@ -339,13 +333,7 @@ class CallbackController extends Controller
             $data->id = $doubleReport;
             $data->domain = defined('HOST') ? HOST : '';
 
-            $nonce = $this->beaconNonce($data);
-            if ($nonce !== '') {
-                try {
-                    Report::linkBeaconNonce($nonce, $doubleReport);
-                } catch (Throwable $e) {
-                }
-            }
+            $this->linkNonce($data, $doubleReport);
         }
 
         $data->time = time();
@@ -363,7 +351,7 @@ class CallbackController extends Controller
     /**
      * Build the array handed to the Alert seam: the stored report merged with the callback's id, payload, time, screenshot and domain.
      *
-     * @param array $data
+     * @param object $data
      * @param array $reportArray
      */
     private function alertPayload($data, $reportArray)
@@ -384,7 +372,7 @@ class CallbackController extends Controller
     /**
      * Register the payload-chosen attach token -> report id (short TTL).
      *
-     * @param array $data
+     * @param object $data
      * @param int $reportId
      */
     private function mintAttachToken($data, $reportId)
@@ -416,7 +404,7 @@ class CallbackController extends Controller
     /**
      * Derive + truncate the report fields from the posted data and request.
      *
-     * @param array $data
+     * @param object $data
      */
     public function deriveFields($data)
     {
@@ -457,7 +445,7 @@ class CallbackController extends Controller
     /**
      * Capture request metadata into a JSON-ready array: Sec-Fetch-* headers, client hints, DOM size and CSP details.
      *
-     * @param array $data
+     * @param object $data
      * @return array
      */
     public function buildMeta($data)
@@ -509,8 +497,8 @@ class CallbackController extends Controller
     /**
      * Read + validate the per-pageload beacon nonce (ez_bid).
      *
-     * @param array $data
-     * @return bool
+     * @param object $data
+     * @return string
      */
     private function beaconNonce($data)
     {
@@ -519,11 +507,27 @@ class CallbackController extends Controller
     }
 
     /**
-     * Decode the posted screenshot into memory: set $data->screenshotBase for
-     * alerts and, when file storage is on, keep the raw bytes for a later write.
-     * Writes nothing to disk, so an alert-only duplicate leaves no orphan file.
+     * Link a valid beacon nonce to a stored report, swallowing any failure.
      *
-     * @param array $data
+     * @param object $data
+     * @param int $reportId
+     */
+    private function linkNonce($data, $reportId)
+    {
+        $nonce = $this->beaconNonce($data);
+        if ($nonce === '') {
+            return;
+        }
+        try {
+            Report::linkBeaconNonce($nonce, $reportId);
+        } catch (Throwable $e) {
+        }
+    }
+
+    /**
+     * Decode the posted screenshot into memory and set screenshotBase, without writing to disk.
+     *
+     * @param object $data
      */
     public function decodeScreenshot($data)
     {
@@ -563,11 +567,9 @@ class CallbackController extends Controller
     }
 
     /**
-     * Write a decoded screenshot to disk and point $data->screenshotData at the
-     * file. Called only when a report is actually being stored, so the file and
-     * the row that references it are created together.
+     * Write a decoded screenshot to disk and point screenshotData at the file.
      *
-     * @param array $data
+     * @param object $data
      */
     public function persistScreenshot($data)
     {
@@ -577,7 +579,8 @@ class CallbackController extends Controller
 
         try {
             $decoded = (string) $data->screenshotDecoded;
-            $name = time() . md5((string) $data->uri . time() . bin2hex(random_bytes(16))) . bin2hex(random_bytes(5));
+            $now = time();
+            $name = $now . md5((string) $data->uri . $now . bin2hex(random_bytes(16))) . bin2hex(random_bytes(5));
             $dir = FRAMEWORK_ROOT . '/assets/img';
             if (!is_dir($dir)) {
                 @mkdir($dir, 0775, true);

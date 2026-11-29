@@ -5,18 +5,19 @@ class AlertConfig extends Model
     protected static $primaryKey = 'id';
 
     /**
-     * method name => method id.
+     * method name => Alert::METHOD_* id.
      */
     const METHODS = array(
-        'mail'     => 1,
-        'telegram' => 2,
-        'slack'    => 3,
-        'discord'  => 4,
+        'mail'     => Alert::METHOD_MAIL,
+        'telegram' => Alert::METHOD_TELEGRAM,
+        'slack'    => Alert::METHOD_SLACK,
+        'discord'  => Alert::METHOD_DISCORD,
     );
 
     /**
      * method id => method name (reverse of METHODS).
-     * @param string $methodId
+     *
+     * @param int $methodId
      */
     public static function methodName($methodId)
     {
@@ -28,7 +29,7 @@ class AlertConfig extends Model
      * Fetch a single (user, method) row, or null when unset.
      *
      * @param int $userId
-     * @param string $methodId
+     * @param int $methodId
      */
     public static function getRow($userId, $methodId)
     {
@@ -42,7 +43,7 @@ class AlertConfig extends Model
      * Read a single field of a (user, method) row, with a default when unset.
      *
      * @param int $userId
-     * @param string $methodId
+     * @param int $methodId
      * @param string $field
      * @return bool
      */
@@ -59,7 +60,7 @@ class AlertConfig extends Model
      * Upsert a (user, method) alert destination.
      *
      * @param int $userId
-     * @param string $methodId
+     * @param int $methodId
      * @param bool $enabled
      * @param string $value1
      * @param string $value2
@@ -91,7 +92,7 @@ class AlertConfig extends Model
     /**
      * All enabled rows for a method, scoped to the owning user plus the global (user_id 0) rows.
      *
-     * @param string $methodId
+     * @param int $methodId
      * @param int $userId
      */
     public static function recipientsFor($methodId, $userId = 0)
@@ -124,7 +125,7 @@ class AlertConfig extends Model
     /**
      * All enabled rows for a method owned exactly by the given user, without the global (user_id 0) rows.
      *
-     * @param string $methodId
+     * @param int $methodId
      * @param int $userId
      * @return array
      */

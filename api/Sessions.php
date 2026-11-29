@@ -198,6 +198,23 @@ class SessionsController extends Controller
     }
 
     /**
+     * Resolve the group for a representative id and enforce view/edit access.
+     *
+     * @param int $id
+     * @param string $type
+     * @throws HttpException
+     * @return array
+     */
+    private function gate($id, $type)
+    {
+        $this->cap('session.view');
+        $id = $this->validId($id, 'session');
+        $group = $this->resolveGroup($id);
+        $this->accessForGroup($group['payload'], $type);
+        return $group;
+    }
+
+    /**
      * Full detail for a session group (latest row + decompressed blob).
      *
      * @param int $id
@@ -205,10 +222,7 @@ class SessionsController extends Controller
      */
     public function doGet($id)
     {
-        $this->cap('session.view');
-        $id = $this->validId($id, 'session');
-        $group = $this->resolveGroup($id);
-        $this->accessForGroup($group['payload'], 'view');
+        $group = $this->gate($id, 'view');
 
         $latest = Session::findLatest($group['client_id'], $group['origin'], $group['payload']);
         if (!$latest) {
@@ -245,10 +259,7 @@ class SessionsController extends Controller
      */
     public function doRequests($id)
     {
-        $this->cap('session.view');
-        $id = $this->validId($id, 'session');
-        $group = $this->resolveGroup($id);
-        $this->accessForGroup($group['payload'], 'view');
+        $group = $this->gate($id, 'view');
 
         $perPage = $this->intParam('per_page', 50, 1, 200);
         $page = $this->intParam('page', 1, 1, PHP_INT_MAX);
@@ -281,7 +292,7 @@ class SessionsController extends Controller
      * One request row with its full decompressed blob.
      *
      * @param string $requestId
-     * @throws HHttpException
+     * @throws HttpException
      */
     public function doRequest($requestId)
     {
@@ -324,13 +335,10 @@ class SessionsController extends Controller
      */
     public function doArchive($id)
     {
-        $this->cap('session.view');
-        $id = $this->validId($id, 'session');
-        $group = $this->resolveGroup($id);
-        $this->accessForGroup($group['payload'], 'edit');
+        $group = $this->gate($id, 'edit');
 
         $flag = Session::toggleArchive($group['client_id'], $group['origin'], $group['payload']);
-        return array('id' => $id, 'archive' => (int) $flag);
+        return array('id' => (int) $id, 'archive' => (int) $flag);
     }
 
     /**
@@ -341,13 +349,10 @@ class SessionsController extends Controller
      */
     public function doDelete($id)
     {
-        $this->cap('session.view');
-        $id = $this->validId($id, 'session');
-        $group = $this->resolveGroup($id);
-        $this->accessForGroup($group['payload'], 'edit');
+        $group = $this->gate($id, 'edit');
 
         $removed = Session::deleteGroup($group['client_id'], $group['origin'], $group['payload']);
-        return array('deleted' => true, 'id' => $id, 'removed' => $removed);
+        return array('deleted' => true, 'id' => (int) $id, 'removed' => $removed);
     }
 
     /**
@@ -364,26 +369,11 @@ class SessionsController extends Controller
             throw new HttpException(422, 'Invalid bulk action');
         }
 
-        $hasIds = array_key_exists('ids', $body) && $body['ids'] !== null;
-        $hasScope = array_key_exists('scope', $body) && $body['scope'] !== null;
-        $matched = null;
-        if ($hasIds && $hasScope) {
-            throw new HttpException(422, 'provide either ids or scope, not both');
-        } elseif ($hasIds) {
-            $mode = 'ids';
-            $ids = $this->validBulkIds($body['ids']);
-        } elseif ($hasScope) {
-            $mode = 'scope';
-            $resolved = $this->resolveScopeIds($body['scope']);
-            $ids = $resolved['ids'];
-            $matched = $resolved['matched'];
-        } else {
-            throw new HttpException(422, 'ids or scope is required');
-        }
+        $target = $this->parseBulkTarget($body, array($this, 'resolveScopeIds'));
 
         $applied = 0;
         $skipped = array();
-        foreach ($ids as $id) {
+        foreach ($target['ids'] as $id) {
             try {
                 $group = $this->resolveGroup($id);
                 $this->accessForGroup($group['payload'], 'edit');
@@ -400,17 +390,7 @@ class SessionsController extends Controller
             $applied++;
         }
 
-        $out = array(
-            'action'    => $action,
-            'mode'      => $mode,
-            'requested' => $mode === 'scope' ? (int) $matched : count($ids),
-            'applied'   => $applied,
-            'skipped'   => $skipped,
-        );
-        if ($mode === 'scope') {
-            $out['matched'] = (int) $matched;
-        }
-        return $out;
+        return $this->bulkEnvelope($action, $target, $applied, $skipped);
     }
 
     /**
@@ -470,7 +450,7 @@ class SessionsController extends Controller
      * Normalize a scope object into a countGroups/groupRepresentativeIds $opts array.
      *
      * @param string $raw
-     * @throws HHttpException
+     * @throws HttpException
      */
     private function validScope($raw)
     {
@@ -511,7 +491,7 @@ class SessionsController extends Controller
      * Resolve a group from a representative session row id. Returns its client_id, origin and payload.
      *
      * @param int $id
-     * @throws HHttpException
+     * @throws HttpException
      */
     public function resolveGroup($id)
     {
@@ -531,7 +511,7 @@ class SessionsController extends Controller
      *
      * @param string $payloadIdentifier
      * @param string $type
-     * @throws HHttpException
+     * @throws HttpException
      */
     public function accessForGroup($payloadIdentifier, $type)
     {

@@ -325,7 +325,7 @@ class AlertsController extends Controller
             if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 throw new HttpException(422, 'This does not look like a valid email address');
             }
-            AlertConfig::setRow($userId, Alert::METHOD_MAIL, !empty($m['enabled']), $email);
+            AlertConfig::setRow($userId, Alert::METHOD_MAIL, $this->asBool(isset($m['enabled']) ? $m['enabled'] : false), $email);
         }
 
         if (isset($body['telegram']) && is_array($body['telegram'])) {
@@ -340,7 +340,7 @@ class AlertsController extends Controller
                     throw new HttpException(422, 'This does not look like a valid Telegram chat id');
                 }
             }
-            AlertConfig::setRow($userId, Alert::METHOD_TELEGRAM, !empty($t['enabled']), $token, $chatid);
+            AlertConfig::setRow($userId, Alert::METHOD_TELEGRAM, $this->asBool(isset($t['enabled']) ? $t['enabled'] : false), $token, $chatid);
         }
 
         if (isset($body['slack']) && is_array($body['slack'])) {
@@ -349,7 +349,7 @@ class AlertsController extends Controller
             if ($webhook !== '' && !preg_match(self::SLACK_RE, $webhook)) {
                 throw new HttpException(422, 'This does not look like a valid Slack webhook URL');
             }
-            AlertConfig::setRow($userId, Alert::METHOD_SLACK, !empty($s['enabled']), $webhook);
+            AlertConfig::setRow($userId, Alert::METHOD_SLACK, $this->asBool(isset($s['enabled']) ? $s['enabled'] : false), $webhook);
         }
 
         if (isset($body['discord']) && is_array($body['discord'])) {
@@ -358,7 +358,7 @@ class AlertsController extends Controller
             if ($webhook !== '' && !preg_match(self::DISCORD_RE, $webhook)) {
                 throw new HttpException(422, 'This does not look like a valid Discord webhook URL');
             }
-            AlertConfig::setRow($userId, Alert::METHOD_DISCORD, !empty($d['enabled']), $webhook);
+            AlertConfig::setRow($userId, Alert::METHOD_DISCORD, $this->asBool(isset($d['enabled']) ? $d['enabled'] : false), $webhook);
         }
     }
 

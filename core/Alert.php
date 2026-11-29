@@ -2,21 +2,6 @@
 class Alert
 {
     /**
-     * Optional observation hook invoked before any sender runs.
-     */
-    public static $hook = null;
-
-    /**
-     * HTTP transport seam for the curl-based senders (null = use curl directly).
-     */
-    public static $httpTransport = null;
-
-    /**
-     * Mail transport seam (null = use PHP mail()).
-     */
-    public static $mailTransport = null;
-
-    /**
      * Alert method ids.
      */
     const METHOD_MAIL = 1;
@@ -31,11 +16,6 @@ class Alert
      */
     public static function dispatch(array $report)
     {
-
-        if (self::$hook !== null) {
-            call_user_func(self::$hook, $report);
-        }
-
         self::guard(function () use ($report) {
             Hook::fire('alert.report', $report);
         });
@@ -391,9 +371,6 @@ class Alert
         $fullBody = implode("\n", str_replace(chr(0), '', $multipart));
         $fullHeaders = implode("\n", $headers);
 
-        if (self::$mailTransport !== null) {
-            return call_user_func(self::$mailTransport, $email, $subject, $fullBody, $fullHeaders) !== false;
-        }
         return (bool) Mailer::send($email, $subject, $fullBody, $fullHeaders);
     }
 
@@ -516,10 +493,6 @@ class Alert
      */
     private static function http(array $request)
     {
-        if (self::$httpTransport !== null) {
-            return call_user_func(self::$httpTransport, $request) !== false;
-        }
-
         $ch = curl_init($request['url']);
         if (isset($request['curl'])) {
             foreach ($request['curl'] as $opt => $val) {
@@ -538,7 +511,7 @@ class Alert
             $fields = $request['fields'];
             if (isset($request['photo']) && class_exists('CURLFile')) {
                 $file = 'data://application/octet-stream;base64,' . $request['photo'];
-                $fields[isset($request['fileField']) ? $request['fileField'] : self::fileField($request)] =
+                $fields[self::fileField($request)] =
                     new \CURLFile($file, 'image/png', 'screenshot.png');
             }
             curl_setopt($ch, CURLOPT_POSTFIELDS, $fields);

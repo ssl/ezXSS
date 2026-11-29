@@ -44,6 +44,12 @@ class Role extends Model
         return $out;
     }
 
+    /**
+     * Whether a role with the given name has a row.
+     *
+     * @param string $name
+     * @return bool
+     */
     public static function exists($name)
     {
         try {
@@ -70,11 +76,22 @@ class Role extends Model
         }
     }
 
+    /**
+     * Delete a role by name.
+     *
+     * @param string $name
+     */
     public static function remove($name)
     {
         self::query()->where('name', (string) $name)->delete();
     }
 
+    /**
+     * Normalise a stored permissions value into a granted-cap list.
+     *
+     * @param mixed $p
+     * @return array
+     */
     private static function decodePerms($p)
     {
         if (is_array($p)) {

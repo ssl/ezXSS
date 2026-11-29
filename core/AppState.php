@@ -178,8 +178,7 @@ class AppState
         self::clearCache();
     }
 
-    /** Drop the cross-request READY cache so the next request re-classifies.
-     * Called after an install/update so a state change takes effect at once. */
+    /** Drop the cross-request READY cache so the next request re-classifies. */
     public static function clearCache()
     {
         try {

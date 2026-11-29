@@ -316,7 +316,7 @@ class ExtensionsController extends Controller
             }
 
             try {
-                $info = self::parseExtensionCode($this->fetchRaw($file['download_url']));
+                $info = self::parseExtensionCode($this->httpGet($file['download_url']));
                 $installed[] = $this->store($info, $source);
             } catch (Exception $e) {
 
@@ -385,7 +385,7 @@ class ExtensionsController extends Controller
             if (!isset($meta['download_url'])) {
                 throw new HttpException(502, 'Unable to resolve the extension file on GitHub');
             }
-            return self::parseExtensionCode($this->fetchRaw($meta['download_url']));
+            return self::parseExtensionCode($this->httpGet($meta['download_url']));
         }
 
         if (strpos($source, 'gist/') === 0) {
@@ -419,7 +419,7 @@ class ExtensionsController extends Controller
         if ($raw === '') {
             throw new HttpException(502, 'Gist file content unavailable');
         }
-        return $this->fetchRaw($raw);
+        return $this->httpGet($raw);
     }
 
     /**
@@ -602,16 +602,6 @@ class ExtensionsController extends Controller
             throw new HttpException(502, 'Invalid JSON response from GitHub');
         }
         return $decoded;
-    }
-
-    /**
-     * Fetch a raw body from an allowed GitHub endpoint.
-     *
-     * @param string $url
-     */
-    private function fetchRaw($url)
-    {
-        return $this->httpGet($url);
     }
 
     /**

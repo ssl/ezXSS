@@ -184,6 +184,23 @@ class Session extends Model
     }
 
     /**
+     * A base query scoped to one session group (truncated client_id + origin, optional payload).
+     *
+     * @param string $clientId
+     * @param string $origin
+     * @param string|null $payload
+     * @return object
+     */
+    private static function groupQuery($clientId, $origin, $payload = null)
+    {
+        $q = self::query()
+            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
+            ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
+        self::scopePayload($q, $payload);
+        return $q;
+    }
+
+    /**
      * The newest session row for a client/origin group, or null.
      *
      * @param string $clientId
@@ -191,10 +208,7 @@ class Session extends Model
      */
     public static function findLatest($clientId, $origin, $payload = null)
     {
-        $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
-            ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
-        self::scopePayload($q, $payload);
+        $q = self::groupQuery($clientId, $origin, $payload);
         $row = $q->orderBy('id', 'DESC')->first();
 
         return $row ?: null;
@@ -239,10 +253,7 @@ class Session extends Model
 
         $new = ((int) $latest['archive'] === 0) ? 1 : 0;
 
-        $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
-            ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
-        self::scopePayload($q, $payload);
+        $q = self::groupQuery($clientId, $origin, $payload);
         $q->update(array('archive' => $new));
 
         return $new;
@@ -259,10 +270,7 @@ class Session extends Model
     {
         $flag = ((int) $flag === 1) ? 1 : 0;
 
-        $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
-            ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
-        self::scopePayload($q, $payload);
+        $q = self::groupQuery($clientId, $origin, $payload);
         $q->update(array('archive' => $flag));
 
         return $flag;
@@ -346,7 +354,7 @@ class Session extends Model
 
                 $where[] = '0 = 1';
             } else {
-                $place = implode(', ', array_fill(0, count($idents), '?'));
+                $place = self::placeholders(count($idents));
                 $where[] = self::PAYLOAD_IDENTIFIER_SQL . ' IN (' . $place . ')';
                 foreach (array_values($idents) as $ident) {
                     $params[] = $ident;
@@ -447,6 +455,13 @@ class Session extends Model
      */
     const PAYLOAD_IDENTIFIER_SQL = "TRIM(TRAILING '/' FROM SUBSTRING_INDEX(COALESCE(`payload`, ''), '?', 1))";
 
+    /**
+     * Constrain a query to rows whose payload identifier matches, or leave it untouched when null.
+     *
+     * @param object $q
+     * @param string|null $payload
+     * @return object
+     */
     private static function scopePayload($q, $payload)
     {
         if ($payload === null) {
@@ -456,6 +471,12 @@ class Session extends Model
         return $q;
     }
 
+    /**
+     * Normalise a raw payload value to its identifier.
+     *
+     * @param string $raw
+     * @return string
+     */
     public static function normalizePayloadIdentifier($raw)
     {
         return PayloadBuilder::normalizeIdentifier($raw);
@@ -483,7 +504,7 @@ class Session extends Model
             if (empty($idents)) {
                 return array();
             }
-            $place = implode(', ', array_fill(0, count($idents), '?'));
+            $place = self::placeholders(count($idents));
             $where[] = $expr . ' IN (' . $place . ')';
             foreach (array_values($idents) as $ident) {
                 $params[] = $ident;
@@ -511,11 +532,8 @@ class Session extends Model
      */
     public static function requestsFor($clientId, $origin, $payload = null)
     {
-        $q = self::query()
-            ->select(implode(', ', self::SUMMARY_COLUMNS))
-            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
-            ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
-        self::scopePayload($q, $payload);
+        $q = self::groupQuery($clientId, $origin, $payload)
+            ->select(implode(', ', self::SUMMARY_COLUMNS));
         return $q->orderBy('id', 'DESC')->get();
     }
 
@@ -529,10 +547,7 @@ class Session extends Model
      */
     public static function requestsPage($clientId, $origin, array $opts = array(), $payload = null)
     {
-        $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
-            ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
-        self::scopePayload($q, $payload);
+        $q = self::groupQuery($clientId, $origin, $payload);
 
         $search = isset($opts['search']) ? trim((string) $opts['search']) : '';
         if ($search !== '') {
@@ -565,10 +580,7 @@ class Session extends Model
      */
     public static function requestCount($clientId, $origin, $payload = null)
     {
-        $q = self::query()
-            ->where('client_id', substr((string) $clientId, 0, self::LIMIT_CLIENT))
-            ->where('origin', substr((string) $origin, 0, self::LIMIT_ORIGIN));
-        self::scopePayload($q, $payload);
+        $q = self::groupQuery($clientId, $origin, $payload);
         return (int) $q->count();
     }
 
@@ -644,19 +656,14 @@ class Session extends Model
         $clientId = substr((string) $clientId, 0, self::LIMIT_CLIENT);
         $origin = substr((string) $origin, 0, self::LIMIT_ORIGIN);
 
-        $q = self::query()
-            ->select('id')
-            ->where('client_id', $clientId)
-            ->where('origin', $origin);
-        self::scopePayload($q, $payload);
+        $q = self::groupQuery($clientId, $origin, $payload)->select('id');
         $rows = $q->get();
 
         foreach ($rows as $row) {
             self::query()->from(self::TABLE_DATA)->where('session_id', (int) $row['id'])->delete();
         }
 
-        $dq = self::query()->where('client_id', $clientId)->where('origin', $origin);
-        self::scopePayload($dq, $payload);
+        $dq = self::groupQuery($clientId, $origin, $payload);
         $dq->delete();
         Console::deleteFor($clientId, $origin, $payload);
 
@@ -681,7 +688,7 @@ class Session extends Model
             if (empty($idents)) {
                 return self::emptySessionStats();
             }
-            $place = implode(', ', array_fill(0, count($idents), '?'));
+            $place = self::placeholders(count($idents));
             $where = ' WHERE ' . self::PAYLOAD_IDENTIFIER_SQL . ' IN (' . $place . ')';
             foreach (array_values($idents) as $ident) {
                 $params[] = $ident;

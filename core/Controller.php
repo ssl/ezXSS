@@ -218,6 +218,55 @@ abstract class Controller
     }
 
     /**
+     * Resolve a bulk request's target to (mode, ids, matched) from either an id list or a scope.
+     *
+     * @param array $body
+     * @param callable $scopeResolver
+     * @throws HttpException
+     * @return array
+     */
+    protected function parseBulkTarget($body, $scopeResolver)
+    {
+        $hasIds = array_key_exists('ids', $body) && $body['ids'] !== null;
+        $hasScope = array_key_exists('scope', $body) && $body['scope'] !== null;
+        if ($hasIds && $hasScope) {
+            throw new HttpException(422, 'provide either ids or scope, not both');
+        }
+        if ($hasIds) {
+            return array('mode' => 'ids', 'ids' => $this->validBulkIds($body['ids']), 'matched' => null);
+        }
+        if ($hasScope) {
+            $resolved = call_user_func($scopeResolver, $body['scope']);
+            return array('mode' => 'scope', 'ids' => $resolved['ids'], 'matched' => $resolved['matched']);
+        }
+        throw new HttpException(422, 'ids or scope is required');
+    }
+
+    /**
+     * Build the standard bulk-action response envelope.
+     *
+     * @param string $action
+     * @param array $target
+     * @param int $applied
+     * @param array $skipped
+     * @return array
+     */
+    protected function bulkEnvelope($action, $target, $applied, $skipped)
+    {
+        $out = array(
+            'action'    => $action,
+            'mode'      => $target['mode'],
+            'requested' => $target['mode'] === 'scope' ? (int) $target['matched'] : count($target['ids']),
+            'applied'   => $applied,
+            'skipped'   => $skipped,
+        );
+        if ($target['mode'] === 'scope') {
+            $out['matched'] = (int) $target['matched'];
+        }
+        return $out;
+    }
+
+    /**
      * Build the pagination meta block.
      *
      * @param int $total

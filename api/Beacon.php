@@ -85,7 +85,7 @@ class BeaconController
             'nonce'     => $nonce,
             'type'      => $type,
             'directive' => $directive,
-            'sec_fetch' => $this->secFetch(),
+            'sec_fetch' => secFetchHeaders(),
             'core'      => $this->coreData(),
         );
     }
@@ -108,14 +108,6 @@ class BeaconController
             $type = '';
         }
         return array($type, $nonce);
-    }
-
-    /**
-     * The request's Sec-Fetch-* headers (same mapping as the callback).
-     */
-    private function secFetch()
-    {
-        return secFetchHeaders();
     }
 
     /**

@@ -19,10 +19,9 @@ class UpdateController extends Controller
      */
     public function index()
     {
-        $method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
+        $method = $this->method();
 
         if ($method === 'OPTIONS') {
-
             Security::corsAdmin();
             return;
         }

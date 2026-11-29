@@ -17,7 +17,6 @@ require_once CORE_PATH . '/Helpers.php';
 spl_autoload_register(function ($class) {
     $shared = array(
         'HttpException' => CORE_PATH . '/ErrorHandler.php',
-        'Compression'   => CORE_PATH . '/Model.php',
     );
     if (isset($shared[$class])) {
         require_once $shared[$class];

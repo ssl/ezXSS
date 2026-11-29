@@ -7,16 +7,6 @@ class Upgrader
     const MARKER = 'upgrade_to_5.0';
 
     /**
-     * Pre-release name of MARKER, still recognised so an already-upgraded install is not re-run.
-     */
-    const MARKER_LEGACY = 'upgrade_4.3_to_5.0';
-
-    /**
-     * Legacy numeric rank that maps to the 5.0 admin role (all others -> user).
-     */
-    const LEGACY_ADMIN_RANK = 7;
-
-    /**
      * Whether a legacy schema is present.
      *
      * @return bool
@@ -105,8 +95,8 @@ class Upgrader
     {
         try {
             $db = Database::getInstance();
-            $stmt = $db->prepare("SELECT COUNT(*) FROM `migrations` WHERE `filename` IN (?, ?)");
-            $stmt->execute(array(self::MARKER, self::MARKER_LEGACY));
+            $stmt = $db->prepare("SELECT COUNT(*) FROM `migrations` WHERE `filename` = ?");
+            $stmt->execute(array(self::MARKER));
             return (int) $stmt->fetchColumn() > 0;
         } catch (Throwable $e) {
             return false;
@@ -114,11 +104,7 @@ class Upgrader
     }
 
     /**
-     * Columns the 5.0 transforms need that a given 4.x release did not yet have,
-     * with the type and default that release would have used. Derived from the
-     * 4.0 to 4.3 install files; no indexes or keys. `spider` on payloads arrived
-     * in 4.3, `archive` on sessions arrived in 4.3, and 4.0 had no sessions table
-     * at all (the 5.0 schema creates it fresh, so no bridge column is needed there).
+     * Columns the 5.0 transforms need that a given 4.x release did not yet have, with that release's defaults.
      *
      * @return array
      */
@@ -143,9 +129,7 @@ class Upgrader
     }
 
     /**
-     * Identify the source release from the columns actually present, not from the
-     * stored version (the 4.1 install never bumped it). Runs before the schema is
-     * applied, so the legacy tables and their distinctive columns are still intact.
+     * Identify the source release from the columns actually present, not the stored version.
      *
      * @return string
      */
@@ -228,9 +212,7 @@ class Upgrader
     }
 
     /**
-     * Bridge the source shape up to what the transforms expect: add the columns
-     * the detected release lacked, each with that release's default. A column that
-     * is already present is left untouched, so the step is safe to repeat.
+     * Add the columns the detected release lacked, each with that release's default (safe to repeat).
      *
      * @param object $db
      * @param string $version
@@ -254,19 +236,6 @@ class Upgrader
     }
 
     /**
-     * The inline blob columns each source table would move into its *_data table.
-     *
-     * @return array
-     */
-    private static function inlineBlobColumns()
-    {
-        return array(
-            'reports'  => array('table' => 'reports_data', 'columns' => array('dom', 'screenshot', 'localstorage', 'sessionstorage')),
-            'sessions' => array('table' => 'sessions_data', 'columns' => array('dom', 'localstorage', 'sessionstorage', 'console')),
-        );
-    }
-
-    /**
      * Whether a table has no rows. A table that does not exist counts as empty.
      *
      * @param string $table
@@ -281,10 +250,7 @@ class Upgrader
     }
 
     /**
-     * Whether a source table still holds big data inline that must be moved into its *_data table: the
-     * inline `dom` column is present and the table has rows, and the target has not received the data
-     * yet (absent or empty). Retry-safe and re-run-safe: after the move the inline columns are gone, and
-     * an already-split 4.2/4.3 source has a non-empty target, so both read as "no move" on a re-run.
+     * Whether a source table still holds inline blob data that must be moved into its *_data table.
      *
      * @param string $table
      * @param string $dataTable
@@ -299,80 +265,13 @@ class Upgrader
     }
 
     /**
-     * Bytes of inline blob data a pre-split (4.0/4.1) source would copy into the
-     * *_data tables: the LENGTH of each inline column that is still on `reports`
-     * and `sessions` and really will be copied. Zero when the source is already
-     * split (4.2/4.3), so the caller can tell there is nothing to copy.
-     *
-     * @return float
-     */
-    private static function inlineDataBytes()
-    {
-        $db = Database::getInstance();
-        $total = 0.0;
-        foreach (self::inlineBlobColumns() as $table => $spec) {
-            if (!self::willMoveInline($table, $spec['table'])) {
-                continue;
-            }
-            $parts = array();
-            foreach ($spec['columns'] as $column) {
-                if (self::columnExists($table, $column)) {
-                    $parts[] = "COALESCE(LENGTH(`{$column}`), 0)";
-                }
-            }
-            if (!$parts) {
-                continue;
-            }
-            $total += (float) $db->query(
-                "SELECT COALESCE(SUM(" . implode(' + ', $parts) . "), 0) FROM `{$table}`"
-            )->fetchColumn();
-        }
-        return $total;
-    }
-
-    /**
-     * Refuse the inline-data move when the bytes being copied would not fit on
-     * disk, unless ?disablechecks=1 is given. The estimate is the size of the
-     * inline blob columns being copied (times 1.2 for overhead), not the whole
-     * database, and the check is skipped entirely for an already-split source
-     * because then no copy is made.
-     *
-     * @throws Exception
-     */
-    private static function assertLegacyDiskSpace()
-    {
-        if (queryParam('disablechecks') === '1') {
-            return;
-        }
-        $bytes = self::inlineDataBytes();
-        if ($bytes <= 0) {
-            return;
-        }
-        $needed = $bytes * 1.2;
-        $free = (float) disk_free_space('/');
-        if ($free > 0 && $needed > $free) {
-            throw new Exception(sprintf(
-                'Not enough free disk space to move the inline report/session data: need about %d MB, have %d MB.',
-                ceil($needed / 1048576),
-                ceil($free / 1048576)
-            ));
-        }
-    }
-
-    /**
-     * Move a pre-split (4.0/4.1) source's inline blob columns into its 5.0 *_data table, then drop the
-     * inline columns. The copy runs only when the data is not already in the target (willMoveInline),
-     * so it is safe to repeat and safe after a failed-then-retried run; the inline data is uncompressed,
-     * so `compressed` is 0. On an already-split 4.2/4.3 source nothing is copied and only the vestigial
-     * inline columns are dropped. When a copy is needed but the target still carries its legacy id column
-     * name (report_id/session_id absent), this returns without dropping, so inline data is never dropped
-     * before it has been copied; a re-run after the *_data rename then copies and drops.
+     * Move a pre-split source's inline blob columns into its *_data table, then drop them (copy before drop).
      *
      * @param object $db
      * @param string $table
      * @param string $dataTable
      * @param string $idColumn
-     * @param array  $columns
+     * @param array $columns
      */
     private static function moveInlineBlobs($db, $table, $dataTable, $idColumn, $columns)
     {
@@ -431,7 +330,6 @@ class Upgrader
             // payloads table) already exists, unlike the absence of the payloads table.
             $preV4 = self::rawSetting('password') !== null;
             $legacyVersion = self::detectLegacyVersion();
-            self::assertLegacyDiskSpace();
             if ($preV4) {
                 self::prepareLegacyPreV4($db);
             }
@@ -452,7 +350,6 @@ class Upgrader
         self::transformLogs($db);
         self::transformConsole($db);
         self::transformExtensions($db);
-        self::transformAlerts($db);
         self::transformSettings($db);
         self::alignWithSchema($db);
 
@@ -479,8 +376,7 @@ class Upgrader
     }
 
     /**
-     * Bring the reports table to the 5.0 shape: rename user-agent to useragent and time to created_at,
-     * drop shareid, add meta, and move any inline blob data into reports_data.
+     * Bring the reports table to the 5.0 shape and move any inline blob data into reports_data.
      *
      * @param object $db
      */
@@ -496,12 +392,8 @@ class Upgrader
             'report_id',
             array('dom', 'screenshot', 'localstorage', 'sessionstorage')
         );
-        if (self::columnExists('reports', 'user-agent') && !self::columnExists('reports', 'useragent')) {
-            $db->exec("ALTER TABLE `reports` CHANGE `user-agent` `useragent` VARCHAR(500) DEFAULT NULL");
-        }
-        if (self::columnExists('reports', 'time') && !self::columnExists('reports', 'created_at')) {
-            $db->exec("ALTER TABLE `reports` CHANGE `time` `created_at` INT UNSIGNED DEFAULT NULL");
-        }
+        self::renameColumn($db, 'reports', 'user-agent', 'useragent', 'VARCHAR(500) DEFAULT NULL');
+        self::renameColumn($db, 'reports', 'time', 'created_at', 'INT UNSIGNED DEFAULT NULL');
         if (self::columnExists('reports', 'shareid')) {
             $db->exec("ALTER TABLE `reports` DROP COLUMN `shareid`");
         }
@@ -524,10 +416,7 @@ class Upgrader
         if (!self::tableExists('reports_data')) {
             return;
         }
-        if (self::columnExists('reports_data', 'reportid') && !self::columnExists('reports_data', 'report_id')) {
-
-            $db->exec("ALTER TABLE `reports_data` CHANGE `reportid` `report_id` INT UNSIGNED NOT NULL");
-        }
+        self::renameColumn($db, 'reports_data', 'reportid', 'report_id', 'INT UNSIGNED NOT NULL');
 
         $db->exec("ALTER TABLE `reports_data` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         if (!self::indexExists('reports_data', 'reportid')) {
@@ -536,8 +425,7 @@ class Upgrader
     }
 
     /**
-     * Bring the sessions table to the 5.0 shape: rename clientid, time and user-agent, add updated_at,
-     * and move any inline blob data into sessions_data.
+     * Bring the sessions table to the 5.0 shape and move any inline blob data into sessions_data.
      *
      * @param object $db
      */
@@ -546,15 +434,9 @@ class Upgrader
         if (!self::tableExists('sessions')) {
             return;
         }
-        if (self::columnExists('sessions', 'clientid') && !self::columnExists('sessions', 'client_id')) {
-            $db->exec("ALTER TABLE `sessions` CHANGE `clientid` `client_id` VARCHAR(50) NOT NULL");
-        }
-        if (self::columnExists('sessions', 'time') && !self::columnExists('sessions', 'created_at')) {
-            $db->exec("ALTER TABLE `sessions` CHANGE `time` `created_at` INT UNSIGNED DEFAULT NULL");
-        }
-        if (self::columnExists('sessions', 'user-agent') && !self::columnExists('sessions', 'useragent')) {
-            $db->exec("ALTER TABLE `sessions` CHANGE `user-agent` `useragent` VARCHAR(500) DEFAULT NULL");
-        }
+        self::renameColumn($db, 'sessions', 'clientid', 'client_id', 'VARCHAR(50) NOT NULL');
+        self::renameColumn($db, 'sessions', 'time', 'created_at', 'INT UNSIGNED DEFAULT NULL');
+        self::renameColumn($db, 'sessions', 'user-agent', 'useragent', 'VARCHAR(500) DEFAULT NULL');
         if (self::columnExists('sessions', 'origin')) {
             $db->exec("ALTER TABLE `sessions` MODIFY `origin` VARCHAR(500) DEFAULT NULL");
         }
@@ -601,10 +483,7 @@ class Upgrader
         if (!self::tableExists('sessions_data')) {
             return;
         }
-        if (self::columnExists('sessions_data', 'sessionid') && !self::columnExists('sessions_data', 'session_id')) {
-
-            $db->exec("ALTER TABLE `sessions_data` CHANGE `sessionid` `session_id` INT UNSIGNED NOT NULL");
-        }
+        self::renameColumn($db, 'sessions_data', 'sessionid', 'session_id', 'INT UNSIGNED NOT NULL');
         $db->exec("ALTER TABLE `sessions_data` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         if (!self::indexExists('sessions_data', 'sessionid')) {
             self::ensureIndex($db, 'sessions_data', 'idx_sessions_data_session', '`session_id`');
@@ -621,9 +500,7 @@ class Upgrader
         if (!self::tableExists('payloads')) {
             return;
         }
-        if (self::columnExists('payloads', 'payload') && !self::columnExists('payloads', 'identifier')) {
-            $db->exec("ALTER TABLE `payloads` CHANGE `payload` `identifier` VARCHAR(500) NOT NULL");
-        }
+        self::renameColumn($db, 'payloads', 'payload', 'identifier', 'VARCHAR(500) NOT NULL');
         if (!self::columnExists('payloads', 'type')) {
             $db->exec("ALTER TABLE `payloads` ADD COLUMN `type` VARCHAR(32) NOT NULL DEFAULT 'default'");
         }
@@ -779,13 +656,12 @@ class Upgrader
             $db->exec("ALTER TABLE `users` MODIFY `password` VARCHAR(255) NOT NULL");
         }
         if (self::columnExists('users', 'notepad')) {
-
             $db->exec("ALTER TABLE `users` MODIFY `notepad` TEXT NULL");
         }
         if (self::columnExists('users', 'rank')) {
             $db->exec(
                 "UPDATE `users` SET `role` = CASE
-                    WHEN `rank` = " . self::LEGACY_ADMIN_RANK . " THEN 'admin'
+                    WHEN `rank` = 7 THEN 'admin'
                     ELSE 'user' END"
             );
 
@@ -812,9 +688,7 @@ class Upgrader
         if (!self::tableExists('logs')) {
             return;
         }
-        if (self::columnExists('logs', 'time') && !self::columnExists('logs', 'created_at')) {
-            $db->exec("ALTER TABLE `logs` CHANGE `time` `created_at` INT UNSIGNED NOT NULL");
-        }
+        self::renameColumn($db, 'logs', 'time', 'created_at', 'INT UNSIGNED NOT NULL');
         if (!self::columnExists('logs', 'type')) {
             $db->exec("ALTER TABLE `logs` ADD COLUMN `type` VARCHAR(32) NOT NULL DEFAULT ''");
         }
@@ -833,9 +707,7 @@ class Upgrader
         if (!self::tableExists('console')) {
             return;
         }
-        if (self::columnExists('console', 'clientid') && !self::columnExists('console', 'client_id')) {
-            $db->exec("ALTER TABLE `console` CHANGE `clientid` `client_id` VARCHAR(50) NOT NULL");
-        }
+        self::renameColumn($db, 'console', 'clientid', 'client_id', 'VARCHAR(50) NOT NULL');
         if (self::columnExists('console', 'executed')) {
             $db->exec("ALTER TABLE `console` MODIFY `executed` TINYINT(1) NOT NULL DEFAULT 0");
         }
@@ -859,23 +731,6 @@ class Upgrader
         $db->exec("ALTER TABLE `extensions` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         self::ensureIndex($db, 'extensions', 'idx_extensions_source', '`source`');
         self::ensureIndex($db, 'extensions', 'idx_extensions_enabled', '`enabled`');
-    }
-
-    /**
-     * alerts: shape already matches 5.0; only ensure the indexes exist.
-     * @param object $db
-     */
-    private static function transformAlerts($db)
-    {
-        if (!self::tableExists('alerts')) {
-            return;
-        }
-        $db->exec("ALTER TABLE `alerts` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
-        $db->exec("ALTER TABLE `alerts` MODIFY `user_id` INT UNSIGNED NOT NULL DEFAULT 0");
-        $db->exec("ALTER TABLE `alerts` MODIFY `method_id` INT UNSIGNED NOT NULL");
-        self::ensureIndex($db, 'alerts', 'idx_alerts_user', '`user_id`');
-        self::ensureIndex($db, 'alerts', 'idx_alerts_method', '`method_id`');
-        self::ensureIndex($db, 'alerts', 'idx_alerts_enabled', '`enabled`');
     }
 
     /**
@@ -1294,12 +1149,28 @@ class Upgrader
     }
 
     /**
+     * Rename a column when the old name is present and the new name is not.
+     *
+     * @param object $db
+     * @param string $table
+     * @param string $old
+     * @param string $new
+     * @param string $definition
+     */
+    private static function renameColumn($db, $table, $old, $new, $definition)
+    {
+        if (self::columnExists($table, $old) && !self::columnExists($table, $new)) {
+            $db->exec("ALTER TABLE `{$table}` CHANGE `{$old}` `{$new}` {$definition}");
+        }
+    }
+
+    /**
      * Add a non-unique index when it is missing.
      *
      * @param object $db
      * @param string $table
-     * @param int $index
-     * @param array
+     * @param string $index
+     * @param string $columns
      */
     private static function ensureIndex($db, $table, $index, $columns)
     {
@@ -1314,8 +1185,8 @@ class Upgrader
      *
      * @param object $db
      * @param string $table
-     * @param int $index
-     * @param array
+     * @param string $index
+     * @param string $columns
      */
     private static function ensureUniqueIndex($db, $table, $index, $columns)
     {
@@ -1364,7 +1235,7 @@ class Upgrader
      * Whether a table exists in the current database.
      *
      * @param string $table
-     * @return int
+     * @return bool
      */
     private static function tableExists($table)
     {
@@ -1382,7 +1253,7 @@ class Upgrader
      *
      * @param string $table
      * @param string $column
-     * @return int
+     * @return bool
      */
     private static function columnExists($table, $column)
     {
@@ -1399,8 +1270,8 @@ class Upgrader
      * Whether an index exists on a table in the current database.
      *
      * @param string $table
-     * @param int $index
-     * @return int
+     * @param string $index
+     * @return bool
      */
     private static function indexExists($table, $index)
     {

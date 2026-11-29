@@ -28,8 +28,7 @@ class Setting extends Model
     }
 
     /**
-     * A short, stable per-install id that namespaces the client-id storage key in the payload, so
-     * two ezXSS installs hitting one origin never overwrite each other's id. Made once, then stored.
+     * A short, stable per-install id that namespaces the payload's client-id storage key.
      *
      * @return string
      */

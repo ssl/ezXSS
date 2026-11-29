@@ -38,7 +38,7 @@ class Security
      * Check whether an IP matches the allow list (exact or prefix match).
      *
      * @param string $clientIp
-     * @param string $allowedIps
+     * @param array $allowedIps
      * @return bool
      */
     private static function isIpAllowed($clientIp, $allowedIps)
@@ -71,18 +71,6 @@ class Security
 
         $count = Cache::increment($bucket);
         return $count <= $max;
-    }
-
-    /**
-     * Clear the current window's counter for a rate-limit key.
-     *
-     * @param string $key
-     * @param int $window
-     */
-    public static function clearRateLimit($key, $window = 60)
-    {
-        $bucket = 'ratelimit:' . $key . ':' . (int) floor(time() / $window);
-        Cache::forget($bucket);
     }
 
     /**

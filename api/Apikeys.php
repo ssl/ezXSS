@@ -11,16 +11,12 @@ class ApikeysController extends Controller
      */
     public function index()
     {
-        $user = $this->begin();
-        if (!Permissions::can($user, 'apikey.manage')) {
-            return $this->error('You do not have permission to manage API keys.', 403);
-        }
+        $user = $this->begin(array('GET', 'POST'));
+        $this->cap('apikey.manage');
 
         if (isPOST()) {
             return $this->create($user);
         }
-
-        $this->requireMethod(array('GET', 'POST'));
 
         $keys = Token::listForUser($user['id'], 'apikey');
         $this->respond($keys);
@@ -33,19 +29,13 @@ class ApikeysController extends Controller
      */
     public function delete($id)
     {
-        $user = $this->begin();
-        if (!Permissions::can($user, 'apikey.manage')) {
-            return $this->error('You do not have permission to manage API keys.', 403);
-        }
+        $user = $this->begin('DELETE');
+        $this->cap('apikey.manage');
 
-        $this->requireMethod('DELETE');
-
-        if (!ctype_digit((string) $id) || (int) $id <= 0) {
-            return $this->error('Invalid key id.', 422);
-        }
+        $id = $this->validId($id, 'key');
 
         $row = Token::query()
-            ->where('id', (int) $id)
+            ->where('id', $id)
             ->where('user_id', (int) $user['id'])
             ->where('type', 'apikey')
             ->first();
@@ -54,8 +44,8 @@ class ApikeysController extends Controller
             return $this->error('API key not found.', 404);
         }
 
-        Token::revokeById((int) $id, (int) $user['id']);
-        $this->respond(array('revoked' => true, 'id' => (int) $id));
+        Token::revokeById($id, (int) $user['id']);
+        $this->respond(array('revoked' => true, 'id' => $id));
     }
 
     /**

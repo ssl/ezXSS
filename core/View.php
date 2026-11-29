@@ -27,9 +27,11 @@ class View
         $scripts = isset($opts['scripts']) && is_array($opts['scripts']) ? $opts['scripts'] : array();
 
         $partials = self::dir() . '/partials';
+        $panelAttr = isset($opts['panel']) && !$opts['panel'] ? '' : ' data-panel="/' . Config::panelPath() . '"';
+        $htmlAttr = self::themeAttr() . $panelAttr;
         $head = str_replace(
             array('{{title}}', '{{scripts}}', '{{htmlattr}}'),
-            array($title, self::scriptTags($scripts), self::themeAttr() . (isset($opts['panel']) && !$opts['panel'] ? '' : ' data-panel="/' . Config::panelPath() . '"')),
+            array($title, self::scriptTags($scripts), $htmlAttr),
             file_get_contents($partials . '/head.html')
         );
 
@@ -95,7 +97,6 @@ class View
 
     /**
      * Newest mtime across the js and css files in /assets, used to cache-bust the panel asset URLs.
-     * Images, such as report screenshots, are skipped.
      */
     private static function assetVersion()
     {

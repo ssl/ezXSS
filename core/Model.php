@@ -84,21 +84,31 @@ abstract class Model
      */
     public static function parseConstraintError($exception)
     {
-        if ($exception instanceof PDOException &&
-            ($exception->getCode() == 23000 ||
-                (isset($exception->errorInfo) && $exception->errorInfo[1] == 1062)) &&
-            strpos($exception->getMessage(), '1062 Duplicate entry') !== false) {
+        if (self::isConstraintError($exception, 1062, '1062 Duplicate entry')) {
             return 'This record already exists.';
         }
 
-        if ($exception instanceof PDOException &&
-            ($exception->getCode() == 23000 ||
-                (isset($exception->errorInfo) && $exception->errorInfo[1] == 1452)) &&
-            strpos($exception->getMessage(), '1452 Cannot add or update a child row') !== false) {
+        if (self::isConstraintError($exception, 1452, '1452 Cannot add or update a child row')) {
             return 'This record does not exist.';
         }
 
         return $exception->getMessage();
+    }
+
+    /**
+     * Whether an exception is the given SQL constraint violation (by errno and message fragment).
+     *
+     * @param Throwable $exception
+     * @param int $errno
+     * @param string $fragment
+     * @return bool
+     */
+    private static function isConstraintError($exception, $errno, $fragment)
+    {
+        return $exception instanceof PDOException
+            && ($exception->getCode() == 23000
+                || (isset($exception->errorInfo) && $exception->errorInfo[1] == $errno))
+            && strpos($exception->getMessage(), $fragment) !== false;
     }
 
     /**
@@ -140,107 +150,15 @@ abstract class Model
                 throw new InvalidArgumentException('Invalid type');
         }
     }
-}
-
-class Compression
-{
-    /**
-     * Whether blob compression is enabled globally.
-     */
-    public static function enabled()
-    {
-        return Setting::enabled('compress');
-    }
 
     /**
-     * Whether a stored screenshot value is an on-disk filename rather than inline base64.
+     * A comma-separated list of $count bound-parameter placeholders for an IN clause.
      *
-     * @param string $value
-     * @return bool
-     */
-    public static function isStoredScreenshotFile($value)
-    {
-        return (bool) preg_match('/^[0-9a-f]{52}$/', (string) $value);
-    }
-
-    /**
-     * Compress a plain text blob; '' passes through.
-     *
-     * @param string $value
+     * @param int $count
      * @return string
      */
-    public static function pack($value)
+    protected static function placeholders($count)
     {
-        $value = (string) $value;
-        return $value !== '' ? base64_encode(gzdeflate($value, 9)) : '';
-    }
-
-    /**
-     * Decompress a plain text blob; empty passes through.
-     *
-     * @param string $value
-     * @return string
-     */
-    public static function unpack($value)
-    {
-        return !empty($value) ? gzinflate(base64_decode($value)) : '';
-    }
-
-    /**
-     * Compress a JSON blob; '{}' and '' pass through.
-     *
-     * @param string $value
-     * @return string
-     */
-    public static function packJson($value)
-    {
-        $value = (string) $value;
-        if ($value === '{}') {
-            return '{}';
-        }
-        return $value !== '' ? base64_encode(gzdeflate($value, 9)) : '';
-    }
-
-    /**
-     * Decompress a JSON blob; '{}' and empty pass through.
-     *
-     * @param string $value
-     * @return string
-     */
-    public static function unpackJson($value)
-    {
-        if ($value === '{}') {
-            return '{}';
-        }
-        return !empty($value) ? gzinflate(base64_decode($value)) : '';
-    }
-
-    /**
-     * Compress an inline base64 screenshot; stored-file names and '' pass through.
-     *
-     * @param string $value
-     * @return string
-     */
-    public static function packScreenshot($value)
-    {
-        $value = (string) $value;
-        if ($value === '' || self::isStoredScreenshotFile($value)) {
-            return $value;
-        }
-        return base64_encode(gzdeflate(base64_decode($value), 9));
-    }
-
-    /**
-     * Decompress an inline base64 screenshot; stored-file names and empty pass through.
-     *
-     * @param string $value
-     * @return string
-     */
-    public static function unpackScreenshot($value)
-    {
-        if (empty($value) || self::isStoredScreenshotFile($value)) {
-            return $value;
-        }
-        return base64_encode(gzinflate(base64_decode($value)));
+        return implode(', ', array_fill(0, (int) $count, '?'));
     }
 }

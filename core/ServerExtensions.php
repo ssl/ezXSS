@@ -4,8 +4,6 @@ class ServerExtensions
     /**
      * Load every server extension from /extensions at bootstrap.
      *
-     * A plain name.php is loaded directly; a name/ folder loads its extension.php.
-     *
      * @return void
      */
     public static function boot()

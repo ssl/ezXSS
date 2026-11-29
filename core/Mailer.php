@@ -8,7 +8,7 @@ class Mailer
      * @param string $subject
      * @param string $body
      * @param array $headers
-     * @return string
+     * @return bool
      */
     public static function send($to, $subject, $body, $headers)
     {
@@ -44,7 +44,7 @@ class Mailer
      * @param string $subject
      * @param string $body
      * @param array $headers
-     * @return string
+     * @return bool
      */
     private static function sendPhpMail($to, $subject, $body, $headers)
     {

@@ -592,27 +592,34 @@ class UsersController extends Controller
 
     private function validateCredentials($username, $password)
     {
-        try {
-            InstallController::validateUsername($username);
-            InstallController::validatePassword($password);
-        } catch (Exception $e) {
-            throw new HttpException(422, $e->getMessage());
-        }
+        $this->validateUsernameRule($username);
+        $this->validatePasswordRule($password);
     }
 
     private function validateUsernameRule($username)
     {
-        try {
+        $this->guardInstallRule(function () use ($username) {
             InstallController::validateUsername($username);
-        } catch (Exception $e) {
-            throw new HttpException(422, $e->getMessage());
-        }
+        });
     }
 
     private function validatePasswordRule($password)
     {
-        try {
+        $this->guardInstallRule(function () use ($password) {
             InstallController::validatePassword($password);
+        });
+    }
+
+    /**
+     * Run an InstallController credential rule, re-throwing its failure as a 422.
+     *
+     * @param callable $rule
+     * @throws HttpException
+     */
+    private function guardInstallRule($rule)
+    {
+        try {
+            $rule();
         } catch (Exception $e) {
             throw new HttpException(422, $e->getMessage());
         }

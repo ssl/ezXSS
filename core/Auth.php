@@ -156,7 +156,7 @@ class Auth
     }
 
     /**
-     * Attempt a login. See the class docblock for the full flow.
+     * Attempt a login with optional 2FA code and issue the session token.
      *
      * @param string $username
      * @param string $password
@@ -205,7 +205,7 @@ class Auth
     /**
      * Complete a pending 2FA challenge and issue the session token.
      *
-     * @param array $challenge
+     * @param string $challenge
      * @param string $code
      * @param string $ip
      * @throws HttpException
@@ -303,7 +303,7 @@ class Auth
     /**
      * Cache key for a challenge token.
      *
-     * @param array $challenge
+     * @param string $challenge
      * @return string
      */
     private static function challengeKey($challenge)
@@ -312,9 +312,7 @@ class Auth
     }
 
     /**
-     * Apply login rate limiting by IP. Throws 429 on exceed. Keyed on the IP only:
-     * a per-username bucket would let anyone lock a known account out by spending
-     * its attempts from other IPs.
+     * Apply login rate limiting by IP; throws 429 on exceed.
      *
      * @param string $ip
      * @throws HttpException

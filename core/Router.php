@@ -73,7 +73,6 @@ class Router
      */
     public function route()
     {
-
         if (preg_match('/[^A-Za-z0-9]/', $this->controller) ||
             preg_match('/[^A-Za-z0-9]/', $this->action)) {
             throw new HttpException(404, 'Not Found');

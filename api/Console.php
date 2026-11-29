@@ -112,7 +112,7 @@ class ConsoleController extends Controller
             throw new HttpException(422, 'command is required');
         }
 
-        $commandId = Console::add($group['client_id'], $group['origin'], $group['payload'],$command);
+        $commandId = Console::add($group['client_id'], $group['origin'], $group['payload'], $command);
         return array('queued' => true, 'command_id' => $commandId, 'command' => $command);
     }
 
@@ -180,9 +180,9 @@ class ConsoleController extends Controller
         $autoReconnect = isset($body['autoreconnect']) ? $this->asBool($body['autoreconnect']) : false;
 
         $passFlag = $passOrigin ? '1' : '0';
-        Console::add($group['client_id'], $group['origin'], $group['payload'],"ez_soc('$ipport', $passFlag)");
+        Console::add($group['client_id'], $group['origin'], $group['payload'], "ez_soc('$ipport', $passFlag)");
         if ($autoReconnect) {
-            Console::add($group['client_id'], $group['origin'], $group['payload'],"localStorage.setItem('ezProxy', '$ipport');");
+            Console::add($group['client_id'], $group['origin'], $group['payload'], "localStorage.setItem('ezProxy', '$ipport');");
         }
 
         $message = "Proxy started on $ipport is accessible on http://" . $group['client_id'] . '.ezxss'
@@ -207,7 +207,7 @@ class ConsoleController extends Controller
     public function doKill($id)
     {
         $group = $this->gate($id, 'edit');
-        Console::add($group['client_id'], $group['origin'], $group['payload'],'ez_stop()');
+        Console::add($group['client_id'], $group['origin'], $group['payload'], 'ez_stop()');
         return array('queued' => true, 'message' => 'Killed persistent');
     }
 
@@ -220,7 +220,7 @@ class ConsoleController extends Controller
     public function doKillReconnect($id)
     {
         $group = $this->gate($id, 'edit');
-        Console::add($group['client_id'], $group['origin'], $group['payload'],"localStorage.removeItem('ezProxy');");
+        Console::add($group['client_id'], $group['origin'], $group['payload'], "localStorage.removeItem('ezProxy');");
         return array('queued' => true, 'message' => 'Killed auto reconnect');
     }
 
@@ -247,26 +247,11 @@ class ConsoleController extends Controller
             }
         }
 
-        $hasIds = array_key_exists('ids', $body) && $body['ids'] !== null;
-        $hasScope = array_key_exists('scope', $body) && $body['scope'] !== null;
-        $matched = null;
-        if ($hasIds && $hasScope) {
-            throw new HttpException(422, 'provide either ids or scope, not both');
-        } elseif ($hasIds) {
-            $mode = 'ids';
-            $ids = $this->validBulkIds($body['ids']);
-        } elseif ($hasScope) {
-            $mode = 'scope';
-            $resolved = $this->sessions->resolveScopeIds($body['scope']);
-            $ids = $resolved['ids'];
-            $matched = $resolved['matched'];
-        } else {
-            throw new HttpException(422, 'ids or scope is required');
-        }
+        $target = $this->parseBulkTarget($body, array($this->sessions, 'resolveScopeIds'));
 
         $applied = 0;
         $skipped = array();
-        foreach ($ids as $id) {
+        foreach ($target['ids'] as $id) {
             try {
                 $group = $this->gate($id, 'edit');
             } catch (Exception $e) {
@@ -275,26 +260,16 @@ class ConsoleController extends Controller
             }
 
             if ($action === 'execute') {
-                Console::add($group['client_id'], $group['origin'], $group['payload'],$command);
+                Console::add($group['client_id'], $group['origin'], $group['payload'], $command);
             } elseif ($action === 'kill') {
-                Console::add($group['client_id'], $group['origin'], $group['payload'],'ez_stop()');
+                Console::add($group['client_id'], $group['origin'], $group['payload'], 'ez_stop()');
             } else {
-                Console::add($group['client_id'], $group['origin'], $group['payload'],"localStorage.removeItem('ezProxy');");
+                Console::add($group['client_id'], $group['origin'], $group['payload'], "localStorage.removeItem('ezProxy');");
             }
             $applied++;
         }
 
-        $out = array(
-            'action'    => $action,
-            'mode'      => $mode,
-            'requested' => $mode === 'scope' ? (int) $matched : count($ids),
-            'applied'   => $applied,
-            'skipped'   => $skipped,
-        );
-        if ($mode === 'scope') {
-            $out['matched'] = (int) $matched;
-        }
-        return $out;
+        return $this->bulkEnvelope($action, $target, $applied, $skipped);
     }
 
     /**

@@ -6,11 +6,11 @@ class PayloadsController extends Controller
      */
     public static $routable = array('index', 'get', 'update', 'delete', 'addpage', 'deletepage', 'addfilter', 'deletefilter', 'reassign', 'datacount');
 
-        /**
-         * GET lists, POST creates payloads.
-         *
+    /**
+     * GET lists, POST creates payloads.
+     *
      * @return array
-         */
+     */
     public function index()
     {
         $this->begin(array('GET', 'POST'));
@@ -142,11 +142,11 @@ class PayloadsController extends Controller
         $this->respond($data);
     }
 
-        /**
-         * List payloads the actor owns or can access; payload.viewall lists all. Paginated.
-         *
-         * @return array
-         */
+    /**
+     * List payloads the actor owns or can access; payload.viewall lists all. Paginated.
+     *
+     * @return array
+     */
     public function doList()
     {
         $all = queryParam('all', null) !== null;
@@ -167,9 +167,7 @@ class PayloadsController extends Controller
                 return array('data' => $this->summarize($q->get()), 'pagination' => null);
             }
 
-            $perPage = $this->intParam('per_page', 25, 1, 200);
-            $page = $this->intParam('page', 1, 1, PHP_INT_MAX);
-            $offset = ($page - 1) * $perPage;
+            list($perPage, $page, $offset) = $this->pageParams();
 
             $countQuery = Payload::query();
             $rowsQuery = Payload::query();
@@ -198,15 +196,25 @@ class PayloadsController extends Controller
             return array('data' => $this->summarize($scoped), 'pagination' => null);
         }
 
-        $perPage = $this->intParam('per_page', 25, 1, 200);
-        $page = $this->intParam('page', 1, 1, PHP_INT_MAX);
-        $offset = ($page - 1) * $perPage;
+        list($perPage, $page, $offset) = $this->pageParams();
         $slice = array_slice($scoped, $offset, $perPage);
 
         return array(
             'data'       => $this->summarize($slice),
             'pagination' => $this->pagination($total, $page, $perPage),
         );
+    }
+
+    /**
+     * The per_page / page / offset trio for a paginated listing.
+     *
+     * @return array
+     */
+    private function pageParams()
+    {
+        $perPage = $this->intParam('per_page', 25, 1, 200);
+        $page = $this->intParam('page', 1, 1, PHP_INT_MAX);
+        return array($perPage, $page, ($page - 1) * $perPage);
     }
 
     /**
@@ -251,7 +259,7 @@ class PayloadsController extends Controller
             throw new HttpException(422, 'Payload domain is already in use');
         }
 
-        if (!Permissions::can(Auth::user(), 'payload.viewall')) {
+        if (!Auth::can('payload.viewall')) {
             $idHost = $identifier;
             $slash = strpos($idHost, '/');
             if ($slash !== false) {
@@ -264,9 +272,6 @@ class PayloadsController extends Controller
             if (in_array($idHost, $blocked, true)) {
                 throw new HttpException(403, 'Only an administrator can create a payload on the panel domain');
             }
-        }
-
-        if (!Permissions::can(Auth::user(), 'payload.viewall')) {
             if (!Payload::isDomainAvailable($identifier, $ownerId)) {
                 throw new HttpException(422, 'Payload domain conflicts with an existing payload');
             }
@@ -707,7 +712,7 @@ class PayloadsController extends Controller
      * Validate a payload domain identifier (lowercased, trimmed).
      *
      * @param string $identifier
-     * @throws HHttpException
+     * @throws HttpException
      */
     private function validateIdentifier($identifier)
     {

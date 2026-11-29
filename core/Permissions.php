@@ -117,8 +117,19 @@ class Permissions
         if (!is_array($decoded)) {
             return null;
         }
+        return self::knownCaps($decoded);
+    }
+
+    /**
+     * Keep only known capabilities from a cap list, preserving order.
+     *
+     * @param array $caps
+     * @return array
+     */
+    private static function knownCaps(array $caps)
+    {
         $clean = array();
-        foreach ($decoded as $cap) {
+        foreach ($caps as $cap) {
             if (in_array($cap, self::CAPABILITIES, true)) {
                 $clean[] = $cap;
             }
@@ -133,13 +144,7 @@ class Permissions
      */
     public static function sanitizeGranted(array $granted)
     {
-        $clean = array();
-        foreach ($granted as $cap) {
-            if (in_array($cap, self::CAPABILITIES, true)) {
-                $clean[] = $cap;
-            }
-        }
-        return array_values(array_unique($clean));
+        return array_values(array_unique(self::knownCaps($granted)));
     }
 
     /**
@@ -238,27 +243,10 @@ class Permissions
     }
 
     /**
-     * Whether $actor effectively holds every capability in a granted-cap list.
-     *
-     * @param array $actor
-     * @param array $caps
-     * @return bool
-     */
-    public static function holdsAll($actor, array $caps)
-    {
-        foreach ($caps as $cap) {
-            if (!self::can($actor, $cap)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
      * Whether every capability $sub effectively holds is also held by $super.
      *
-     * @param string $sub
-     * @param bool $super
+     * @param array $sub
+     * @param array $super
      * @return bool
      */
     public static function capsSubset($sub, $super)

@@ -74,6 +74,17 @@ class Report extends Model
     const DOM_THRESHOLD_DEFAULT = 2097152;
 
     /**
+     * Cache-key prefixes for beacon<->report correlation.
+     */
+    const CSP_NONCE_PREFIX = 'cspnonce:';
+    const CSP_BUFFER_PREFIX = 'cspbuf:';
+
+    /**
+     * Max buffered directives for an un-correlated nonce.
+     */
+    const CSP_BUFFER_MAX = 50;
+
+    /**
      * Store a report: a light row in `reports` plus a blob row in `reports_data`.
      *
      * @param array $fields
@@ -785,7 +796,7 @@ class Report extends Model
             $norm = self::normalizedPayloadSql('`reports`.`payload`');
             $seg1 = 'SUBSTRING_INDEX(' . $norm . ", '/', 1)";
             $seg2 = 'SUBSTRING_INDEX(' . $norm . ", '/', 2)";
-            $place = implode(', ', array_fill(0, count($idents), '?'));
+            $place = self::placeholders(count($idents));
             $ors[] = '(' . $seg2 . ' IN (' . $place . ') OR (' . $seg1 . ' IN (' . $place . ')'
                 . ' AND NOT EXISTS (SELECT 1 FROM `payloads` `p` WHERE `p`.`identifier` = ' . $seg2
                 . ' AND ' . $seg2 . ' <> ' . $seg1 . ')))';
@@ -919,16 +930,6 @@ class Report extends Model
         Cache::set(self::CACHE_DASHBOARD_VERSION, $next);
         return $next;
     }
-
-    /**
-     * Cache-key prefixes for beacon<->report correlation.
-     */
-    const CSP_NONCE_PREFIX = 'cspnonce:';
-    const CSP_BUFFER_PREFIX = 'cspbuf:';
-    /**
-     * Max buffered directives for an un-correlated nonce.
-     */
-    const CSP_BUFFER_MAX = 50;
 
     /**
      * Merge a CSP-bypass signal into a report's `meta` JSON (deep-merged into meta.csp).

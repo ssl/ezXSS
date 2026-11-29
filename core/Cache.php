@@ -2,8 +2,7 @@
 class Cache
 {
     /**
-     * Seconds a row may go without a write before the sweep drops it. Every caller treats a missing
-     * row as a miss.
+     * Seconds a row may go without a write before the sweep drops it.
      */
     const RETENTION = 604800;
 
@@ -100,9 +99,7 @@ class Cache
     }
 
     /**
-     * Drop rows that nobody has written for RETENTION seconds. Runs on about one write in 200, and a
-     * failure here never fails the write that triggered it. The dashboard version counter is kept:
-     * it only changes when reports change, so an old value is still the right one.
+     * Drop cache rows untouched for RETENTION seconds, keeping the dashboard version counter.
      */
     private static function sweep()
     {
