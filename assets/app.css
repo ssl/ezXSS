@@ -766,9 +766,10 @@ select.input { appearance: none; background-image: none; padding-right: var(--sp
 .pagination__pages button:hover { background: var(--color-surface-2); color: var(--color-text); }
 .pagination__pages button[aria-current="true"] { background: var(--color-accent); color: var(--color-text-on-accent); }
 .pagination__gap { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; color: var(--color-text-faint); user-select: none; pointer-events: none; }
-.listrow { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-border-soft); }
-.listrow:last-child { border-bottom: 0; }
-.listrow__main { min-width: 0; flex: 1; }
+.um-ctl { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) 0; }
+.um-ctl + .um-ctl { border-top: 1px solid var(--color-border-soft); }
+.um-ctl__text { min-width: 0; }
+.um-ctl__hint { margin-top: var(--space-3xs, 2px); font-size: var(--text-xs); color: var(--color-text-mute); line-height: var(--leading-snug); }
 .freport { display: flex; flex-direction: column; }
 .frow { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--space-md); align-items: center; padding: var(--space-md) 0; border-bottom: 1px solid var(--color-border-soft); }
 .frow:last-child { border-bottom: 0; }
@@ -1081,8 +1082,6 @@ select.input { appearance: none; background-image: none; padding-right: var(--sp
 .btn--danger { background: var(--color-danger); color: var(--color-danger-ink); border-color: var(--color-danger); }
 .btn--danger:hover { background: var(--color-danger); border-color: var(--color-danger); filter: brightness(1.06); }
 .btn--danger:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.dangerzone { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-lg); padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); }
-.dangerzone__text { min-width: 0; }
 .um-divider { height: 0; border: 0; border-top: 1px solid var(--color-border-soft); margin: var(--space-lg) 0; }
 .rolelist { display: flex; flex-direction: column; gap: var(--space-2xs); }
 .rolerow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); background: var(--color-surface-2); }

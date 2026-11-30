@@ -394,12 +394,12 @@ window.EZ = window.EZ || {};
       '<hr class="um-divider">' +
       (isSelf
         ? '<div class="notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8v5m0 3h.01" stroke-linecap="round"/><circle cx="12" cy="12" r="9"/></svg><span>This is your own account. Change your password and 2FA on the <a class="link" href="#" data-screen="account">Account</a> screen.</span></div>'
-        : '<div class="listrow"><div class="listrow__main"><div class="cell-strong">Banned</div>' +
-            '<div class="faint" style="font-size:var(--text-xs)">A banned user cannot sign in and their alerts are suppressed.</div></div>' +
+        : '<div class="um-ctl"><div class="um-ctl__text"><div class="cell-strong">Banned</div>' +
+            '<div class="um-ctl__hint">A banned user cannot sign in and their alerts are suppressed.</div></div>' +
             '<label class="switch"><input type="checkbox" id="um-banned"' + (user.banned ? " checked" : "") + '><span class="switch__track"></span></label></div>' +
-          '<div class="dangerzone"><div class="dangerzone__text"><div class="cell-strong">Delete user</div>' +
-            '<div class="faint" style="font-size:var(--text-xs)">Permanently removes this account and its access.</div></div>' +
-            '<button class="btn btn--sm" type="button" id="um-delete">Delete</button></div>') +
+          '<div class="um-ctl"><div class="um-ctl__text"><div class="cell-strong">Delete user</div>' +
+            '<div class="um-ctl__hint">Permanently removes this account and its access.</div></div>' +
+            '<button class="btn btn--sm btn--danger" type="button" id="um-delete">Delete</button></div>') +
       '<p class="field-hint" id="um-msg" hidden></p>' +
       '<div style="display:flex;gap:var(--space-sm);justify-content:flex-end;margin-top:var(--space-lg)">' +
         '<button class="btn btn--ghost" type="button" data-close-modal>Close</button>' +
