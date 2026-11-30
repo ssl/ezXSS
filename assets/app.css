@@ -767,6 +767,7 @@ select.input { appearance: none; background-image: none; padding-right: var(--sp
 .pagination__pages button[aria-current="true"] { background: var(--color-accent); color: var(--color-text-on-accent); }
 .pagination__gap { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; color: var(--color-text-faint); user-select: none; pointer-events: none; }
 .um-ctl { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) 0; }
+.um-divider + .um-ctl { padding-top: 0; }
 .um-ctl + .um-ctl { border-top: 1px solid var(--color-border-soft); }
 .um-ctl__text { min-width: 0; }
 .um-ctl__hint { margin-top: var(--space-3xs, 2px); font-size: var(--text-xs); color: var(--color-text-mute); line-height: var(--leading-snug); }
