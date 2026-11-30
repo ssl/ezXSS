@@ -244,6 +244,15 @@ function ez_as() {
                 if (!r && 0 !== n.length) {
                     r = !0;
                     var o = n.shift();
+                    var done = !1;
+                    var nx = function () {
+                        if (done) return;
+                        done = !0;
+                        if (tmr) { clearTimeout(tmr); tmr = null; }
+                        r = !1;
+                        t();
+                    };
+                    var tmr = setTimeout(nx, 1e4);
                     try {
                         i.src = o;
                         i.onload = function () {
@@ -268,16 +277,11 @@ function ez_as() {
                                     f.ez_iiv && !e[f.path] && (e[f.path] = !0, n.push(f.path));
                                 } catch (t) { }
                             } catch (t) { }
-                            r = !1;
-                            t();
+                            nx();
                         };
-                        i.onerror = function () {
-                            r = !1;
-                            t();
-                        };
+                        i.onerror = nx;
                     } catch (e) {
-                        r = !1;
-                        t();
+                        nx();
                     }
                 }
             }();

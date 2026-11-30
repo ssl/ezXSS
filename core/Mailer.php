@@ -23,6 +23,7 @@ class Mailer
         try {
             return self::sendSmtp($cfg, $to, $subject, $body, $headers);
         } catch (Throwable $e) {
+            error_log('ezXSS: SMTP send failed, falling back to mail(): ' . $e->getMessage());
             return self::sendPhpMail($to, $subject, $body, $headers);
         }
     }
