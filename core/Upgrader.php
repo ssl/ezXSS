@@ -324,6 +324,7 @@ class Upgrader
         self::transformConsole($db);
         self::transformExtensions($db);
         self::transformSettings($db);
+        self::transformAlerts($db);
         self::alignWithSchema($db);
 
         if ($preV4) {
@@ -669,6 +670,23 @@ class Upgrader
         $db->exec("ALTER TABLE `logs` MODIFY `user_id` INT UNSIGNED NOT NULL DEFAULT 0");
         $db->exec("ALTER TABLE `logs` MODIFY `ip` VARCHAR(100) NOT NULL DEFAULT ''");
         self::ensureIndex($db, 'logs', 'idx_logs_type', '`type`');
+    }
+
+    /**
+     * alerts: keep the oldest row per (user, method) so the unique key from schema.sql fits.
+     *
+     * @param object $db
+     */
+    private static function transformAlerts($db)
+    {
+        if (!self::tableExists('alerts')) {
+            return;
+        }
+        $db->exec(
+            "DELETE `a1` FROM `alerts` `a1`
+             INNER JOIN `alerts` `a2`
+             ON `a1`.`user_id` = `a2`.`user_id` AND `a1`.`method_id` = `a2`.`method_id` AND `a1`.`id` > `a2`.`id`"
+        );
     }
 
     /**

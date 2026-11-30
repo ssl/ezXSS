@@ -46,17 +46,17 @@ class QueryBuilder
      */
     public function where($field, $operator, $value = null)
     {
-        if ($value === null && func_num_args() === 2) {
+        $short = func_num_args() === 2;
+        if ($short) {
             $value = $operator;
             $operator = '=';
         }
         Model::isSafe($field);
         Model::isSafe($operator, 'operator');
 
-        if ($value === null && $operator === '=') {
+        // Only the two-argument form means IS NULL; an explicit operator with null binds and matches nothing.
+        if ($value === null && $short) {
             $this->where[] = "$field IS NULL";
-        } elseif ($value === null && $operator === '!=') {
-            $this->where[] = "$field IS NOT NULL";
         } else {
             $this->where[] = "$field $operator ?";
             $this->whereParams[] = $value;

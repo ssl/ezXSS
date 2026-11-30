@@ -206,6 +206,7 @@ CREATE TABLE IF NOT EXISTS `alerts` (
     `value1`    VARCHAR(250) NOT NULL DEFAULT '',
     `value2`    VARCHAR(250) NOT NULL DEFAULT '',
     PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_alerts_user_method` (`user_id`, `method_id`),
     KEY `idx_alerts_user` (`user_id`),
     KEY `idx_alerts_method` (`method_id`),
     KEY `idx_alerts_enabled` (`enabled`)

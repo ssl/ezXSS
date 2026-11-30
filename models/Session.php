@@ -659,13 +659,28 @@ class Session extends Model
         $q = self::groupQuery($clientId, $origin, $payload)->select('id');
         $rows = $q->get();
 
+        $ids = array();
         foreach ($rows as $row) {
-            self::query()->from(self::TABLE_DATA)->where('session_id', (int) $row['id'])->delete();
+            $ids[] = (int) $row['id'];
         }
 
         $dq = self::groupQuery($clientId, $origin, $payload);
         $dq->delete();
         Console::deleteFor($clientId, $origin, $payload);
+
+        if ($ids) {
+            $db = Database::getInstance();
+            foreach (array_chunk($ids, 500) as $chunk) {
+                $db->exec('DELETE FROM `' . self::TABLE_DATA . '` WHERE `session_id` IN (' . implode(',', $chunk) . ')');
+            }
+            // A ping that landed mid-delete lost its row above; its blob has a newer id.
+            $stmt = $db->prepare(
+                'DELETE `d` FROM `' . self::TABLE_DATA . '` `d`
+                 LEFT JOIN `sessions` `s` ON `s`.`id` = `d`.`session_id`
+                 WHERE `d`.`session_id` > ? AND `s`.`id` IS NULL'
+            );
+            $stmt->execute(array(max($ids)));
+        }
 
         return count($rows);
     }

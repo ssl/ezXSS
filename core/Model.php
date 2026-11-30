@@ -132,7 +132,7 @@ abstract class Model
                 }
                 break;
             case 'operator':
-                if (!in_array($value, array('=', '!=', '<', '>', '<=', '>=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN', 'IS NULL', 'IS NOT NULL'), true)) {
+                if (!in_array($value, array('=', '!=', '<', '>', '<=', '>=', 'LIKE', 'NOT LIKE'), true)) {
                     throw new InvalidArgumentException('Invalid operator');
                 }
                 break;

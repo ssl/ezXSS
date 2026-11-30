@@ -83,9 +83,15 @@ class AlertConfig extends Model
             return true;
         }
 
-        $data['user_id'] = (int) $userId;
-        $data['method_id'] = (int) $methodId;
-        self::create($data);
+        try {
+            $stmt = Database::getInstance()->prepare(
+                'INSERT INTO `alerts` (`user_id`, `method_id`, `enabled`, `value1`, `value2`) VALUES (?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE `enabled` = VALUES(`enabled`), `value1` = VALUES(`value1`), `value2` = VALUES(`value2`)'
+            );
+            $stmt->execute(array((int) $userId, (int) $methodId, $data['enabled'], $data['value1'], $data['value2']));
+        } catch (PDOException $e) {
+            throw new InvalidArgumentException(Model::parseConstraintError($e));
+        }
         return true;
     }
 
