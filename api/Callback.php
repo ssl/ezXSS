@@ -68,13 +68,26 @@ class CallbackController extends Controller
 
         self::finishRequest();
 
-        if ($this->pendingAlert !== null) {
-            try {
-                Alert::dispatch($this->pendingAlert);
-            } catch (Throwable $e) {
-            }
-        }
+        $this->dispatchPendingAlert();
         exit;
+    }
+
+    /**
+     * Dispatch the queued alert (if any) and clear it. Called after the response
+     * is flushed on the HTTP path, and synchronously by processInferred() whose
+     * throwaway controller never reaches handle().
+     */
+    private function dispatchPendingAlert()
+    {
+        if ($this->pendingAlert === null) {
+            return;
+        }
+        $alert = $this->pendingAlert;
+        $this->pendingAlert = null;
+        try {
+            Alert::dispatch($alert);
+        } catch (Throwable $e) {
+        }
     }
 
     /**
@@ -307,6 +320,9 @@ class CallbackController extends Controller
         $data->inferredMeta = $meta;
         unset($data->method);
         $this->process($data);
+        // The beacon-inferred path never reaches handle(), so dispatch here
+        // instead of leaving the queued alert on a controller that is discarded.
+        $this->dispatchPendingAlert();
         return isset($data->id) ? (int) $data->id : 0;
     }
 

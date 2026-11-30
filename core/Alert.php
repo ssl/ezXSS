@@ -10,6 +10,13 @@ class Alert
     const METHOD_DISCORD = 4;
 
     /**
+     * Optional outbound-HTTP transport seam. When null (production) http()
+     * dispatches via curl; tests set a callable(array $request): bool to capture
+     * the composed request instead of making a network call.
+     */
+    public static $transport = null;
+
+    /**
      * Dispatch alerts for a stored report.
      *
      * @param array $report
@@ -500,6 +507,10 @@ class Alert
      */
     private static function http(array $request)
     {
+        if (self::$transport !== null) {
+            return (bool) call_user_func(self::$transport, $request);
+        }
+
         $ch = curl_init($request['url']);
         curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);

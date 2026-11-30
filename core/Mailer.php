@@ -2,6 +2,13 @@
 class Mailer
 {
     /**
+     * Optional mail transport seam. When null (production) send() uses SMTP or
+     * mail(); tests set a callable(array{to,subject,body,headers}): bool to
+     * capture the message instead of delivering it.
+     */
+    public static $transport = null;
+
+    /**
      * Send one message. $headers is the \n-joined header block from the caller.
      *
      * @param string $to
@@ -15,6 +22,12 @@ class Mailer
 
         $to = self::stripHeaderCrlf($to);
         $subject = self::stripHeaderCrlf($subject);
+
+        if (self::$transport !== null) {
+            return (bool) call_user_func(self::$transport, array(
+                'to' => $to, 'subject' => $subject, 'body' => $body, 'headers' => $headers,
+            ));
+        }
 
         $cfg = self::smtpConfig();
         if ($cfg === null) {
