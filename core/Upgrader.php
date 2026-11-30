@@ -313,10 +313,11 @@ class Upgrader
             self::ensureLegacyShape($db);
         }
 
-        self::transformReports($db);
+        // The data tables go first: the inline move needs their report_id/session_id columns.
         self::transformReportsData($db);
-        self::transformSessions($db);
+        self::transformReports($db);
         self::transformSessionsData($db);
+        self::transformSessions($db);
         self::transformPayloads($db);
         self::transformUsers($db);
         self::transformLogs($db);
