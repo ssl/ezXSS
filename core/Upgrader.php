@@ -390,9 +390,7 @@ class Upgrader
         if (!self::tableExists('reports_data')) {
             return;
         }
-        self::renameColumn($db, 'reports_data', 'reportid', 'report_id', 'INT UNSIGNED NOT NULL');
-
-        $db->exec("ALTER TABLE `reports_data` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
+        self::reshapeDataTable($db, 'reports_data', 'reportid', 'report_id');
         if (!self::indexExists('reports_data', 'reportid')) {
             self::ensureIndex($db, 'reports_data', 'idx_reports_data_report', '`report_id`');
         }
@@ -457,8 +455,7 @@ class Upgrader
         if (!self::tableExists('sessions_data')) {
             return;
         }
-        self::renameColumn($db, 'sessions_data', 'sessionid', 'session_id', 'INT UNSIGNED NOT NULL');
-        $db->exec("ALTER TABLE `sessions_data` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
+        self::reshapeDataTable($db, 'sessions_data', 'sessionid', 'session_id');
         if (!self::indexExists('sessions_data', 'sessionid')) {
             self::ensureIndex($db, 'sessions_data', 'idx_sessions_data_session', '`session_id`');
         }
@@ -1159,6 +1156,33 @@ class Upgrader
         if (self::columnExists($table, $old) && !self::columnExists($table, $new)) {
             $db->exec("ALTER TABLE `{$table}` CHANGE `{$old}` `{$new}` {$definition}");
         }
+    }
+
+    /**
+     * Give a blob data table its 5.0 id columns and the schema.sql collation in one ALTER, so the table is rebuilt once.
+     *
+     * @param object $db
+     * @param string $table
+     * @param string $old
+     * @param string $new
+     */
+    private static function reshapeDataTable($db, $table, $old, $new)
+    {
+        $specs = array();
+        if (self::columnExists($table, $old) && !self::columnExists($table, $new)) {
+            $specs[] = "CHANGE `{$old}` `{$new}` INT UNSIGNED NOT NULL";
+        }
+        $specs[] = "MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT";
+
+        $schema = self::schemaTables();
+        $have = (string) self::tableCollation($table);
+        if (isset($schema[$table]) && preg_match('/COLLATE=(\w+)/', $schema[$table]['options'], $m)) {
+            $charset = strstr($m[1], '_', true);
+            if ($have !== $m[1] && strpos($have, $charset . '_') === 0) {
+                $specs[] = "CONVERT TO CHARACTER SET {$charset} COLLATE {$m[1]}";
+            }
+        }
+        $db->exec("ALTER TABLE `{$table}` " . implode(', ', $specs));
     }
 
     /**
