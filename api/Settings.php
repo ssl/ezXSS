@@ -148,6 +148,10 @@ class SettingsController extends Controller
             }
         }
 
+        if (isset($put['compress']) && $put['compress'] === '1' && !function_exists('gzdeflate')) {
+            throw new HttpException(422, 'Compression requires the PHP zlib extension');
+        }
+
         foreach (Log::CATEGORIES as $cat) {
             $key = 'log_' . $cat;
             if (array_key_exists($key, $body)) {

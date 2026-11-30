@@ -106,7 +106,7 @@ class UsersController extends Controller
             if ($newName === '') {
                 throw new HttpException(422, 'A role name is required');
             }
-            if ($newName === 'admin' || Role::exists($newName)) {
+            if ($newName === 'admin' || $newName === Role::BASE || Role::exists($newName)) {
                 throw new HttpException(409, 'A role with that name already exists');
             }
             Role::upsert($newName, $granted);
@@ -117,7 +117,7 @@ class UsersController extends Controller
         if ($name === 'admin') {
             throw new HttpException(422, 'The admin role cannot be edited');
         }
-        if (!Role::exists($name)) {
+        if ($name !== Role::BASE && !Role::exists($name)) {
             throw new HttpException(404, 'Role not found');
         }
         Role::upsert($name, $granted);

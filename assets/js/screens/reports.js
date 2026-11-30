@@ -237,7 +237,13 @@ window.EZ = window.EZ || {};
     EZ.api.get("/reports" + q).then(function (res) {
       if (token !== listToken) { return; }
       var meta = (res.meta && res.meta.pagination) || {};
-      paintRows(res.data || []);
+      var rows = res.data || [];
+      if (!rows.length && listState.page > 1 && (Number(meta.total) || 0) > 0) {
+        listState.page = listState.page - 1;
+        loadList();
+        return;
+      }
+      paintRows(rows);
       paintPagination(meta);
       var note = el("rp-catchall-note");
       if (note) { note.hidden = !(listState.payload === "__catchall__" && (Number(meta.total) || 0) > 0); }

@@ -85,6 +85,7 @@ class Session extends Model
         }
 
         self::storeInit($data);
+        self::setArchiveGroup($data->clientid, $origin, 0, $payload);
         return (string) (isset($data->clientid) ? $data->clientid : '');
     }
 

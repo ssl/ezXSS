@@ -59,7 +59,13 @@ window.EZ = window.EZ || {};
     EZ.api.get("/sessions" + q).then(function (res) {
       if (token !== listToken) { return; }
       var meta = (res.meta && res.meta.pagination) || {};
-      paintList(res.data || []);
+      var rows = res.data || [];
+      if (!rows.length && listState.page > 1 && (Number(meta.total) || 0) > 0) {
+        listState.page = listState.page - 1;
+        loadList();
+        return;
+      }
+      paintList(rows);
       paintPager(meta);
       var note = el("sess-catchall-note");
       if (note) { note.hidden = !(listState.payload === "__catchall__" && (Number(meta.total) || 0) > 0); }
@@ -819,6 +825,12 @@ window.EZ = window.EZ || {};
         pollTimer = window.setInterval(function () { pollOutput(id); }, currentPollMs);
       }
     }).catch(function (err) {
+      if (String(id) !== String(currentId)) { return; }
+      if (err && (err.status === 404 || err.status === 403)) {
+        showEmptyDetail();
+        if (EZ.ui && EZ.ui.toast) { EZ.ui.toast("This session is no longer available.", "error"); }
+        return;
+      }
       if (!err || err.status !== 401) { return; }
       stopPoll();
       EZ.api.clearToken();

@@ -3,8 +3,10 @@
     info: function () { }, debug: function () { }, trace: function () { }
 });
 
-var ez_we, ez_las = "", ez_ind = null, ez_exi = !1, ez_q_pr = {}, ez_q_rq = [], ez_q_p = !1, ez_rec = null;
-var ez_cid_fb = "";
+var ez_we, ez_las, ez_ind, ez_exi, ez_q_pr, ez_q_rq, ez_q_p, ez_rec, ez_cid_fb;
+if (void 0 === ez_ind) {
+    ez_las = ""; ez_ind = null; ez_exi = !1; ez_q_pr = {}; ez_q_rq = []; ez_q_p = !1; ez_rec = null; ez_cid_fb = "";
+}
 
 function ez_hb() {
     try {
@@ -88,15 +90,28 @@ function ez_queue() {
             setTimeout(ez_queue, 25);
         }));
         else {
-            var t = ez_fet(e.uri, e.method, e.postData);
-            if (t) {
-                var n = {
-                    clientid: ra_client(), statusCode: t.statusCode, body: t.body,
-                    request_uri: e.uri, content_type: t.contentType, headers: t.headers,
-                    pass: e.pass, origin: location.host, compressed: t.compressed || !1
-                };
-                e.requestId && (n.request_id = e.requestId);
-                ez_we && ez_we.readyState === WebSocket.OPEN && ez_we.send(JSON.stringify(n));
+            try {
+                var t = ez_fet(e.uri, e.method, e.postData);
+                if (t) {
+                    var n = {
+                        clientid: ra_client(), statusCode: t.statusCode, body: t.body,
+                        request_uri: e.uri, content_type: t.contentType, headers: t.headers,
+                        pass: e.pass, origin: location.host, compressed: t.compressed || !1
+                    };
+                    e.requestId && (n.request_id = e.requestId);
+                    ez_we && ez_we.readyState === WebSocket.OPEN && ez_we.send(JSON.stringify(n));
+                }
+            } catch (err) {
+                try {
+                    var en = {
+                        clientid: ra_client(), statusCode: 500,
+                        body: window.btoa ? btoa("Error: " + err.message) : "Error: " + err.message,
+                        request_uri: e.uri, content_type: "text/plain", headers: {},
+                        pass: e.pass, origin: location.host, compressed: !1
+                    };
+                    e.requestId && (en.request_id = e.requestId);
+                    ez_we && ez_we.readyState === WebSocket.OPEN && ez_we.send(JSON.stringify(en));
+                } catch (x) { }
             }
             ez_q_p = !1;
             setTimeout(ez_queue, 25);
@@ -121,7 +136,7 @@ if (!console.ez) {
         var n = console[e];
         console[e] = function () {
             try {
-                console.ez = ra_fl(t, arguments) + console.ez;
+                console.ez = (ra_fl(t, arguments) + console.ez).substring(0, 65536);
                 n.apply(console, arguments);
             } catch (e) { }
         };
@@ -165,6 +180,7 @@ function ra_store(o, id) {
             document.cookie = o + "=" + id + ";expires=" + l + ";path=/";
         }
     } catch (t) { ez_cid_fb = id; }
+    try { if (ra_read(o) !== id) { ez_cid_fb = id; } } catch (p) { ez_cid_fb = id; }
 }
 
 function ra_client() {
@@ -270,7 +286,11 @@ function ez_hac(e) {
         }
         n = n.parentNode;
     }
-    t && 0 !== t.href.indexOf("javascript:") && (e.preventDefault ? e.preventDefault() : e.returnValue = !1, ra_li(t.getAttribute("href")));
+    if (!t) return;
+    var h = t.getAttribute("href");
+    if (!h || "#" === h || 0 === h.indexOf("javascript:")) return;
+    e.preventDefault ? e.preventDefault() : e.returnValue = !1;
+    ra_li(h);
 }
 
 function ra_fo(e) {

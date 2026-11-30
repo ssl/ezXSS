@@ -1149,16 +1149,18 @@ window.EZ = window.EZ || {};
   }
 
   if (EZ.autosave && EZ.autosave.register) {
-    EZ.autosave.register("payloadCollect", function () {
+    EZ.autosave.register("payloadCollect", function (elc) {
+      var scope = elc.closest(".editgrid");
       var map = {};
-      dom.qsa("[data-collect-opt]").forEach(function (c) {
+      dom.qsa("[data-collect-opt]", scope).forEach(function (c) {
         map[c.getAttribute("data-collect-opt")] = !!c.checked;
       });
       return { collect: map };
     });
-    EZ.autosave.register("payloadExtensions", function () {
+    EZ.autosave.register("payloadExtensions", function (elc) {
+      var scope = elc.closest("[data-ext-list]");
       var ids = [];
-      dom.qsa("[data-ext-id]").forEach(function (c) {
+      dom.qsa("[data-ext-id]", scope).forEach(function (c) {
         if (c.checked && !c.disabled) { ids.push(Number(c.getAttribute("data-ext-id"))); }
       });
       return { extensions: ids };

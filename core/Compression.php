@@ -6,7 +6,7 @@ class Compression
      */
     public static function enabled()
     {
-        return Setting::enabled('compress');
+        return Setting::enabled('compress') && function_exists('gzdeflate');
     }
 
     /**

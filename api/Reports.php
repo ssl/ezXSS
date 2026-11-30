@@ -333,7 +333,7 @@ class ReportsController extends Controller
     }
 
     /**
-     * List a report's shares (needs EDIT access - share management).
+     * List a report's shares (share management - needs the share capability).
      *
      * @param int $id
      */
@@ -341,6 +341,7 @@ class ReportsController extends Controller
     {
         $id = $this->validId($id, 'report');
         $this->cap('report.view');
+        $this->cap('report.share');
         $this->ensureReport($id);
         $this->access($id, 'edit');
 
