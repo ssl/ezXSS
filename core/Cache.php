@@ -60,17 +60,17 @@ class Cache
         $db = Database::getInstance();
         $stmt = $db->prepare("
             INSERT INTO cache (name, value, timestamp)
-            VALUES (?, '1', ?)
-            ON DUPLICATE KEY UPDATE value = value + 1, timestamp = VALUES(timestamp)
+            VALUES (?, (@ez_inc := 1), ?)
+            ON DUPLICATE KEY UPDATE value = (@ez_inc := value + 1), timestamp = VALUES(timestamp)
         ");
         $stmt->execute(array($name, time()));
+
+        $read = $db->prepare("SELECT @ez_inc");
+        $read->execute();
+        $value = (int) $read->fetchColumn();
         self::sweep();
 
-        $read = $db->prepare("SELECT value FROM cache WHERE name = ?");
-        $read->execute(array($name));
-        $value = $read->fetchColumn();
-
-        return ($value === false) ? 1 : (int) $value;
+        return $value;
     }
 
     /**

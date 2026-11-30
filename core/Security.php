@@ -59,6 +59,25 @@ class Security
     }
 
     /**
+     * Normalize a client IP for rate-limit keys. IPv6 is collapsed to its /64
+     * prefix (one bucket per home connection); IPv4 and invalid input are
+     * returned unchanged.
+     *
+     * @param string $ip
+     * @return string
+     */
+    public static function normalizeRateIp($ip)
+    {
+        $packed = @inet_pton((string) $ip);
+        if ($packed === false || strlen($packed) !== 16) {
+            return (string) $ip;
+        }
+        $prefix = substr($packed, 0, 8) . str_repeat("\0", 8);
+        $network = @inet_ntop($prefix);
+        return $network === false ? (string) $ip : $network;
+    }
+
+    /**
      * DB-backed rate limiter using the `cache` table. Returns true when allowed.
      *
      * @param string $key

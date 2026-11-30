@@ -121,7 +121,7 @@ class Alert
                 if (is_array($value) || is_object($value)) {
                     $value = json_encode($value);
                 }
-                $value = substr((string) $value, 0, 1024);
+                $value = utf8Cut((string) $value, 1024);
                 if ($escaper !== null) {
                     $value = (string) call_user_func($escaper, $value, $key);
                 }
@@ -171,13 +171,11 @@ class Alert
             : (isset($report['created_at']) ? (int) $report['created_at'] : time());
         $data['timestamp'] = gmdate('c', $time);
 
-        if (empty($data['domain'])) {
-            $domain = Config::get('DOMAIN', '');
-            if ($domain === '' || $domain === 'localhost') {
-                $domain = defined('HOST') ? HOST : 'localhost';
-            }
-            $data['domain'] = $domain;
+        $domain = Config::get('DOMAIN', '');
+        if ($domain === '' || $domain === 'localhost') {
+            $domain = defined('HOST') ? HOST : 'localhost';
         }
+        $data['domain'] = $domain;
         $data['panel'] = Config::panelPath();
 
         return $data;
@@ -387,6 +385,15 @@ class Alert
             return self::markdownFenceSafe($v);
         });
 
+        // Telegram rejects a sendMessage body over 4096 chars with a 400, so cap
+        // the rendered text UTF-8-safely and rebalance the fence if the cut lands inside one.
+        if (mb_strlen($text) > 4000) {
+            $text = mb_substr($text, 0, 4000);
+            if (substr_count($text, '```') % 2 !== 0) {
+                $text .= "\n```";
+            }
+        }
+
         $ok = self::http(array(
             'channel' => 'telegram',
             'method'  => 'POST',
@@ -508,7 +515,8 @@ class Alert
         }
 
         if (isset($request['json'])) {
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($request['json']));
+            $jsonFlags = defined('JSON_INVALID_UTF8_SUBSTITUTE') ? JSON_INVALID_UTF8_SUBSTITUTE : 0;
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($request['json'], $jsonFlags));
         } elseif (isset($request['fields'])) {
             $fields = $request['fields'];
             if (isset($request['photo']) && class_exists('CURLFile')) {

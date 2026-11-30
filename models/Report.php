@@ -78,6 +78,7 @@ class Report extends Model
      */
     const CSP_NONCE_PREFIX = 'cspnonce:';
     const CSP_BUFFER_PREFIX = 'cspbuf:';
+    const CSP_CLAIM_PREFIX = 'cspclaim:';
 
     /**
      * Max buffered directives for an un-correlated nonce.
@@ -235,7 +236,16 @@ class Report extends Model
             $stored = $compressed ? Compression::packScreenshot($value) : $value;
         }
 
-        self::query()->from(self::TABLE_DATA)->where('report_id', $reportId)->update(array($field => $stored));
+        // Only fill a field that is still empty, so a replayed token or a late attach cannot overwrite stored data.
+        $db = Database::getInstance();
+        $stmt = $db->prepare(
+            'UPDATE `' . self::TABLE_DATA . '` SET `' . $field . '` = ? '
+            . 'WHERE `report_id` = ? AND (`' . $field . '` IS NULL OR `' . $field . '` = ?)'
+        );
+        $stmt->execute(array($stored, $reportId, ''));
+        if ($stmt->rowCount() < 1) {
+            return false;
+        }
 
         if ($field === 'dom') {
             self::setMetaDomSize($reportId, strlen($value));
@@ -1042,7 +1052,10 @@ class Report extends Model
 
         if ($core !== null && !empty($core)
             && isset($core['payload']) && $core['payload'] !== ''
-            && Payload::identifierExists((string) $core['payload'])) {
+            && Payload::identifierExists((string) $core['payload'])
+            && Cache::increment(self::CSP_CLAIM_PREFIX . $nonce) === 1) {
+            // Only the first concurrent beacon for this pageload mints the inferred report; the rest
+            // fall through to the buffer path below and link onto it once the nonce is correlated.
             $meta = array(
                 'csp' => array(
                     'nonce'      => $nonce,

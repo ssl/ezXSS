@@ -319,7 +319,7 @@ class Auth
      */
     private static function rateLimitLogin($ip)
     {
-        if (!Security::rateLimit('login:ip:' . $ip, self::LOGIN_MAX, self::LOGIN_WINDOW)) {
+        if (!Security::rateLimit('login:ip:' . Security::normalizeRateIp($ip), self::LOGIN_MAX, self::LOGIN_WINDOW)) {
             throw new HttpException(429, 'Too many login attempts. Try again later.');
         }
     }

@@ -127,7 +127,19 @@ class CallbackController extends Controller
             $value = isset($tmp->screenshotData) ? $tmp->screenshotData : '';
         }
 
-        Report::attachData((int) $stored['report_id'], $field, $value);
+        // An empty/invalid value must never overwrite an already-stored field.
+        if ($value === '') {
+            return;
+        }
+
+        if (!Report::attachData((int) $stored['report_id'], $field, $value)
+            && $field === 'screenshot' && Compression::isStoredScreenshotFile($value)) {
+            // The field was already filled or the report is gone: drop the just-written file so no orphan remains.
+            $file = FRAMEWORK_ROOT . '/assets/img/report-' . $value . '.png';
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
     }
 
     /**
@@ -186,8 +198,12 @@ class CallbackController extends Controller
     private static function fixLoneSurrogates($json)
     {
         return (string) preg_replace_callback(
-            '/\\\\u[dD][89abAB][0-9a-fA-F]{2}(?:\\\\u[dD][c-fC-F][0-9a-fA-F]{2})?|\\\\u[dD][c-fC-F][0-9a-fA-F]{2}/',
+            '/\\\\\\\\|\\\\u[dD][89abAB][0-9a-fA-F]{2}(?:\\\\u[dD][c-fC-F][0-9a-fA-F]{2})?|\\\\u[dD][c-fC-F][0-9a-fA-F]{2}/',
             function ($m) {
+                // An escaped backslash pair is literal data: consume it untouched so a following ud83d is not misread as a surrogate escape.
+                if ($m[0] === '\\\\') {
+                    return $m[0];
+                }
                 return strlen($m[0]) === 12 ? $m[0] : '\\uFFFD';
             },
             $json
@@ -412,7 +428,9 @@ class CallbackController extends Controller
 
         $data->screenshot = isset($data->screenshot) ? $data->screenshot : '';
 
-        $data->ip = utf8CleanCut(defined('USER_IP') ? USER_IP : '', self::LIMIT_IP);
+        $data->ip = (isset($data->ip) && $data->ip === 'Not collected')
+            ? 'Not collected'
+            : utf8CleanCut(defined('USER_IP') ? USER_IP : '', self::LIMIT_IP);
 
         if (!isset($data->uri) || $data->uri === '') {
             $data->uri = isset($server['HTTP_REFERER']) ? $server['HTTP_REFERER']

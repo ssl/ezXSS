@@ -731,6 +731,9 @@ class PayloadsController extends Controller
         if (substr($identifier, -1) === '/') {
             throw new HttpException(422, 'Payload must not end with a trailing slash');
         }
+        if (substr_count($identifier, '/') > 1) {
+            throw new HttpException(422, 'Payload may have at most one path segment (domain/path)');
+        }
         if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9]?(\.[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9]?)*(\.[a-zA-Z]{2,})(\/.*)?$/', $identifier)) {
             throw new HttpException(422, 'Payload domain is in invalid format');
         }

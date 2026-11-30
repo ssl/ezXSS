@@ -8,18 +8,33 @@ function ez_bu(type, data) {
 
 function ez_bk(e) {
     try {
-        var o = {
-            payload: ez_n(e && e.payload),
-            origin: ez_n(e && e.origin),
-            uri: ez_n(e && e.uri),
-            cookies: ("" + ez_n(e && e.cookies)).slice(0, 1024)
-        };
-        var j = ez_se(o);
-        var b = window.btoa ? btoa(j) : "";
-        if (!b) {
+        if (!window.btoa) {
             return "";
         }
-        b = b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        var uri = ez_n(e && e.uri);
+        var cookies = ("" + ez_n(e && e.cookies)).slice(0, 1024);
+        var enc = function (o) {
+            var b = btoa(unescape(encodeURIComponent(ez_se(o))));
+            return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        };
+        var build = function () {
+            return enc({
+                payload: ez_n(e && e.payload),
+                origin: ez_n(e && e.origin),
+                uri: uri,
+                cookies: cookies
+            });
+        };
+        var b = build();
+        // Trim the longest fields first so a shortened signal still reaches the server
+        while (b.length > 2000 && uri.length) {
+            uri = uri.slice(0, Math.max(0, uri.length - 256));
+            b = build();
+        }
+        while (b.length > 2000 && cookies.length) {
+            cookies = cookies.slice(0, Math.max(0, cookies.length - 256));
+            b = build();
+        }
         return b.length > 2000 ? "" : b;
     } catch (t) {
         return "";

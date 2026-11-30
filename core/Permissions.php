@@ -167,7 +167,10 @@ class Permissions
 
         $overrides = self::decodeOverrides(isset($user['permissions']) ? $user['permissions'] : null);
         if (array_key_exists($cap, $overrides)) {
-            $allowed = (bool) $overrides[$cap];
+            $coerced = self::coerceBool($overrides[$cap]);
+            if ($coerced !== null) {
+                $allowed = $coerced;
+            }
         }
 
         return $allowed;
@@ -201,7 +204,10 @@ class Permissions
         $overrides = self::decodeOverrides((is_array($user) && isset($user['permissions'])) ? $user['permissions'] : null);
         foreach ($overrides as $cap => $val) {
             if (in_array($cap, self::CAPABILITIES, true)) {
-                $caps[$cap] = (bool) $val;
+                $coerced = self::coerceBool($val);
+                if ($coerced !== null) {
+                    $caps[$cap] = $coerced;
+                }
             }
         }
         return $caps;
@@ -218,10 +224,47 @@ class Permissions
         $clean = array();
         foreach ($decoded as $cap => $val) {
             if (in_array($cap, self::CAPABILITIES, true)) {
-                $clean[$cap] = (bool) $val;
+                $coerced = self::coerceBool($val);
+                if ($coerced !== null) {
+                    $clean[$cap] = $coerced;
+                }
             }
         }
         return $clean;
+    }
+
+    /**
+     * Coerce an override value to a genuine boolean, mirroring Controller::asBool.
+     * Returns null for any value that is not an accepted boolean token, so the
+     * caller can skip it instead of casting (which would turn "false" into true).
+     *
+     * @param mixed $value
+     * @return bool|null
+     */
+    private static function coerceBool($value)
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_int($value) || is_float($value)) {
+            if ((int) $value === 1 && (float) $value === 1.0) {
+                return true;
+            }
+            if ((int) $value === 0 && (float) $value === 0.0) {
+                return false;
+            }
+            return null;
+        }
+        if (is_string($value)) {
+            $value = strtolower(trim($value));
+            if ($value === '1' || $value === 'true') {
+                return true;
+            }
+            if ($value === '0' || $value === 'false') {
+                return false;
+            }
+        }
+        return null;
     }
 
     /**

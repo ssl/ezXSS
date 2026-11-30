@@ -24,7 +24,7 @@ class RegisterController extends Controller
         $this->requireMethod('POST');
 
         try {
-            $allowed = Security::rateLimit('register:ip:' . USER_IP, self::RATE_MAX, self::RATE_WINDOW);
+            $allowed = Security::rateLimit('register:ip:' . Security::normalizeRateIp(USER_IP), self::RATE_MAX, self::RATE_WINDOW);
         } catch (Throwable $e) {
             $allowed = true;
         }

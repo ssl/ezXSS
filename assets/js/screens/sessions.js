@@ -159,7 +159,10 @@ window.EZ = window.EZ || {};
       bar.hidden = false;
       renderWithbarActions();
       var slabel = el("sess-withbar-label");
-      if (slabel) { slabel.textContent = scopeSel.matched + " selected " + DASH + " " + scopeSel.label; }
+      if (slabel) {
+        var sct = scopeSel.matched == null ? "All matching" : scopeSel.matched + " selected";
+        slabel.textContent = sct + " " + DASH + " " + scopeSel.label;
+      }
       return;
     }
 
@@ -254,7 +257,7 @@ window.EZ = window.EZ || {};
       var scope = scopeForRequest(def.scope);
       var countText = (dom.qsa('[data-scope-count="' + key + '"]', el("sess-scope-menu"))[0] || {}).textContent || "";
       var matched = parseInt(countText.replace(/[^0-9]/g, ""), 10);
-      if (!isFinite(matched)) { matched = 0; }
+      if (!isFinite(matched)) { matched = null; }
       scopeSel = { key: key, label: def.label, scope: scope, matched: matched };
     }
     closeScopeMenu();
@@ -319,17 +322,20 @@ window.EZ = window.EZ || {};
     if (activeMode() === "scope") {
       var m = scopeSel.matched;
       var sp = m === 1 ? "" : "s";
+      var phrase = m == null
+        ? "all sessions matching " + scopeSel.label
+        : m + " session" + sp + " (" + scopeSel.label + ")";
       if (kind === "delete") {
         EZ.ui.confirm({
           title: "Delete sessions", danger: true, confirmLabel: "Delete",
-          message: "Delete " + m + " session" + sp + " (" + scopeSel.label + ") and all their collected data? This cannot be undone."
+          message: "Delete " + phrase + " and all their collected data? This cannot be undone."
         }).then(function (ok) { if (!ok) { return; } sessionsBulkScope("delete"); });
       } else if (kind === "archive" || kind === "unarchive") {
         sessionsBulkScope(kind);
       } else if (kind === "kill") {
         EZ.ui.confirm({
           title: "Kill sessions", danger: true, confirmLabel: "Kill",
-          message: "Stop persistent mode on " + m + " session" + sp + " (" + scopeSel.label + ")? They stop checking in for queued commands."
+          message: "Stop persistent mode on " + phrase + "? They stop checking in for queued commands."
         }).then(function (ok) { if (!ok) { return; } consoleBulkScope("kill")["catch"](function () {}); });
       } else if (kind === "killreconnect") {
         consoleBulkScope(kind)["catch"](function () {});

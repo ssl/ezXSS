@@ -188,7 +188,12 @@ class Mailer
             fwrite($fp, self::buildMessage($cfg, $to, $subject, $body, $headers) . "\r\n.\r\n");
             self::read($fp, 250);
 
-            self::cmd($fp, 'QUIT', 221);
+            // DATA was accepted (250): the message is delivered. QUIT is best-effort,
+            // a failure here must not fall back to mail() and deliver a second copy.
+            try {
+                self::cmd($fp, 'QUIT', 221);
+            } catch (Throwable $e) {
+            }
         } finally {
             fclose($fp);
         }

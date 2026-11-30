@@ -79,7 +79,7 @@ class UpdateController extends Controller
     {
 
         try {
-            $allowed = Security::rateLimit('update:ip:' . USER_IP, self::UPGRADE_MAX, self::UPGRADE_WINDOW);
+            $allowed = Security::rateLimit('update:ip:' . Security::normalizeRateIp(USER_IP), self::UPGRADE_MAX, self::UPGRADE_WINDOW);
         } catch (Throwable $e) {
             $allowed = true;
         }
@@ -121,7 +121,7 @@ class UpdateController extends Controller
         }
 
         try {
-            $allowed = Security::rateLimit('update:ip:' . USER_IP, self::UPGRADE_MAX, self::UPGRADE_WINDOW);
+            $allowed = Security::rateLimit('update:ip:' . Security::normalizeRateIp(USER_IP), self::UPGRADE_MAX, self::UPGRADE_WINDOW);
         } catch (Throwable $e) {
             $allowed = true;
         }

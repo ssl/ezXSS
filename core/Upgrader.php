@@ -414,8 +414,8 @@ class Upgrader
         }
         if (!self::columnExists('sessions', 'updated_at')) {
             $db->exec("ALTER TABLE `sessions` ADD COLUMN `updated_at` INT UNSIGNED NULL AFTER `created_at`");
-            $db->exec("UPDATE `sessions` SET `updated_at` = `created_at` WHERE `updated_at` IS NULL");
         }
+        $db->exec("UPDATE `sessions` SET `updated_at` = `created_at` WHERE `updated_at` IS NULL");
 
         self::moveInlineBlobs(
             $db,

@@ -87,7 +87,7 @@ class PayloadBuilder
         }
 
         $persistentCode = $persistent ? self::load('persist') : '';
-        $screenshotCode = (isset($collect['screenshot']) && $collect['screenshot'] && self::uaSupportsScreenshot()) ? self::load('screenshot') : '';
+        $screenshotCode = (isset($collect['screenshot']) && $collect['screenshot'] && self::uaSupportsScreenshot()) ? self::wrapGlobalUmd(self::load('screenshot')) : '';
 
         $beaconCode = $beacon ? self::load('beacon') : '';
 
@@ -152,6 +152,23 @@ class PayloadBuilder
             $content = str_replace('{{' . $key . '}}', self::jsEscape($value), $content);
         }
         return $content;
+    }
+
+    /**
+     * Shadow define/module/exports so a UMD bundle takes only its browser-global branch.
+     *
+     * The html2canvas UMD header registers as an anonymous AMD module whenever the target
+     * page exposes define.amd (RequireJS, Dojo). That leaves window.html2canvas unset, so no
+     * screenshot is taken, and RequireJS then throws on the anonymous define, breaking the
+     * target page's module loading. Running the bundle with define/module/exports shadowed to
+     * undefined forces the global branch, so it always assigns window.html2canvas.
+     *
+     * @param string $lib
+     * @return string
+     */
+    private static function wrapGlobalUmd($lib)
+    {
+        return "(function (define, module, exports) {\n" . $lib . "\n}).call(window);";
     }
 
     /**
