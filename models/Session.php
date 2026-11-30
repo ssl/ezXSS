@@ -131,14 +131,19 @@ class Session extends Model
             $compressed = 1;
         }
 
-        self::query()->from(self::TABLE_DATA)->insert(array(
-            'session_id'     => $sessionId,
-            'dom'            => $dom,
-            'localstorage'   => $localStorage,
-            'sessionstorage' => $sessionStorage,
-            'console'        => $console,
-            'compressed'     => $compressed,
-        ));
+        // Best-effort blob: keep the light session row so the client can adopt its server id.
+        try {
+            self::query()->from(self::TABLE_DATA)->insert(array(
+                'session_id'     => $sessionId,
+                'dom'            => $dom,
+                'localstorage'   => $localStorage,
+                'sessionstorage' => $sessionStorage,
+                'console'        => $console,
+                'compressed'     => $compressed,
+            ));
+        } catch (Throwable $e) {
+            error_log('ezXSS: session ' . $sessionId . ' stored without its data row: ' . $e->getMessage());
+        }
 
         return $sessionId;
     }

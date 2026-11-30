@@ -184,6 +184,7 @@ class Auth
             if ($code === null || $code === '') {
                 return self::createChallenge($user['id']);
             }
+            self::rateLimitTwofa($user['id']);
             if (!Totp::verifyOnce($user['twofa_secret'], $code, 'u' . $user['id'])) {
                 throw new HttpException(401, 'Invalid two-factor code');
             }
@@ -236,6 +237,7 @@ class Auth
             throw new HttpException(401, 'Invalid or expired challenge');
         }
 
+        self::rateLimitTwofa($user['id']);
         if (!Totp::verifyOnce($user['twofa_secret'], $code, 'u' . $user['id'])) {
             throw new HttpException(401, 'Invalid two-factor code');
         }
@@ -321,6 +323,19 @@ class Auth
     {
         if (!Security::rateLimit('login:ip:' . Security::normalizeRateIp($ip), self::LOGIN_MAX, self::LOGIN_WINDOW)) {
             throw new HttpException(429, 'Too many login attempts. Try again later.');
+        }
+    }
+
+    /**
+     * Apply two-factor code rate limiting per account; throws 429 on exceed.
+     *
+     * @param int $userId
+     * @throws HttpException
+     */
+    private static function rateLimitTwofa($userId)
+    {
+        if (!Security::rateLimit('twofa:u' . (int) $userId, self::LOGIN_MAX, self::LOGIN_WINDOW)) {
+            throw new HttpException(429, 'Too many two-factor attempts. Try again later.');
         }
     }
 }

@@ -59,9 +59,7 @@ class Security
     }
 
     /**
-     * Normalize a client IP for rate-limit keys. IPv6 is collapsed to its /64
-     * prefix (one bucket per home connection); IPv4 and invalid input are
-     * returned unchanged.
+     * Normalize a client IP for rate-limit keys: IPv6 becomes its /64 prefix, IPv4-mapped IPv6 its IPv4 address.
      *
      * @param string $ip
      * @return string
@@ -71,6 +69,10 @@ class Security
         $packed = @inet_pton((string) $ip);
         if ($packed === false || strlen($packed) !== 16) {
             return (string) $ip;
+        }
+        if (substr($packed, 0, 12) === str_repeat("\0", 10) . "\xff\xff") {
+            $mapped = @inet_ntop(substr($packed, 12));
+            return $mapped === false ? (string) $ip : $mapped;
         }
         $prefix = substr($packed, 0, 8) . str_repeat("\0", 8);
         $network = @inet_ntop($prefix);

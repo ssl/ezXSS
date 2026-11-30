@@ -7,6 +7,7 @@ window.EZ = window.EZ || {};
   var DASH = "-";
   var MID = "\u00b7";
   var PER_PAGE = 25;
+  var listToken = 0;
 
   var SHARE_COLUMNS = [
     { col: "uri", label: "URL" },
@@ -232,13 +233,16 @@ window.EZ = window.EZ || {};
       (listState.payload ? "&payload=" + encodeURIComponent(listState.payload) : "") +
       (listState.search ? "&search=" + encodeURIComponent(listState.search) : "");
 
+    var token = ++listToken;
     EZ.api.get("/reports" + q).then(function (res) {
+      if (token !== listToken) { return; }
       var meta = (res.meta && res.meta.pagination) || {};
       paintRows(res.data || []);
       paintPagination(meta);
       var note = el("rp-catchall-note");
       if (note) { note.hidden = !(listState.payload === "__catchall__" && (Number(meta.total) || 0) > 0); }
     }).catch(function () {
+      if (token !== listToken) { return; }
       tb.innerHTML = '<tr><td colspan="' + colCount() + '" class="faint">Could not load reports.</td></tr>';
     });
   }

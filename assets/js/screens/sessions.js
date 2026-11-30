@@ -32,6 +32,7 @@ window.EZ = window.EZ || {};
   var selection = {};
   var scopeSel = null;
   var scopeCountToken = 0;
+  var listToken = 0;
   var payloadOptions = null;
 
   function activeMode() { return scopeSel ? "scope" : "ids"; }
@@ -54,13 +55,16 @@ window.EZ = window.EZ || {};
       (listState.payload ? "&payload=" + encodeURIComponent(listState.payload) : "") +
       (listState.search ? "&search=" + encodeURIComponent(listState.search) : "");
 
+    var token = ++listToken;
     EZ.api.get("/sessions" + q).then(function (res) {
+      if (token !== listToken) { return; }
       var meta = (res.meta && res.meta.pagination) || {};
       paintList(res.data || []);
       paintPager(meta);
       var note = el("sess-catchall-note");
       if (note) { note.hidden = !(listState.payload === "__catchall__" && (Number(meta.total) || 0) > 0); }
     }).catch(function () {
+      if (token !== listToken) { return; }
       box.innerHTML = '<p class="field-hint" style="padding:var(--space-sm)">Could not load sessions.</p>';
       paintPager({});
     });
@@ -517,6 +521,8 @@ window.EZ = window.EZ || {};
     EZ.api.get("/sessions/get/" + encodeURIComponent(id)).then(function (res) {
       renderDetail(res.data || {});
     }).catch(function () {
+      if (String(id) !== String(currentId)) { return; }
+      currentId = null;
       setText("sess-title", "Session unavailable");
       setText("sess-sub", "Could not load this session.");
       var a = el("sess-actions"); if (a) { a.hidden = true; }
@@ -812,7 +818,13 @@ window.EZ = window.EZ || {};
         if (pollTimer) { window.clearInterval(pollTimer); }
         pollTimer = window.setInterval(function () { pollOutput(id); }, currentPollMs);
       }
-    }).catch(function () {});
+    }).catch(function (err) {
+      if (!err || err.status !== 401) { return; }
+      stopPoll();
+      EZ.api.clearToken();
+      if (EZ.ui && EZ.ui.toast) { EZ.ui.toast("Your session has expired. Please sign in again.", "error"); }
+      if (EZ.auth && EZ.auth.showLogin) { EZ.auth.showLogin(); }
+    });
   }
 
   function submitCommand(e) {
@@ -1124,7 +1136,7 @@ window.EZ = window.EZ || {};
       if (id) { loadDetail(id); } else { showEmptyDetail(); }
       mounted = true;
     },
-    unmount: function () { stopPoll(); mounted = false; },
+    unmount: function () { stopPoll(); mounted = false; currentId = null; lastConsole = null; },
     resetState: function () {
       stopPoll();
       if (srSearchTimer) { clearTimeout(srSearchTimer); srSearchTimer = null; }

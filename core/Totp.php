@@ -58,29 +58,42 @@ class Totp
      */
     public static function verify($secret, $code, $window = 1, $time = null)
     {
+        return self::matchedCounter($secret, $code, $window, $time) !== null;
+    }
+
+    /**
+     * Time-step counter a submitted code matches within +/-$window, or null when it matches none.
+     *
+     * @param string $secret
+     * @param string $code
+     * @param int $window
+     * @param int $time
+     * @return int|null
+     */
+    private static function matchedCounter($secret, $code, $window = 1, $time = null)
+    {
         $code = preg_replace('/\s+/', '', (string) $code);
         if (!preg_match('/^\d{' . self::DIGITS . '}$/', $code)) {
-            return false;
+            return null;
         }
         $secret = strtoupper(preg_replace('/\s+/', '', (string) $secret));
         if ($secret === '' || preg_match('/[^A-Z2-7]/', $secret)) {
-            return false;
+            return null;
         }
 
         $key = self::base32Decode($secret);
         if ($key === '') {
-            return false;
+            return null;
         }
         $time = ($time === null) ? time() : $time;
+        $current = (int) floor($time / self::STEP);
 
         for ($i = -$window; $i <= $window; $i++) {
-            $candidate = self::totpAt($key, $time + ($i * self::STEP));
-
-            if (hash_equals($candidate, $code)) {
-                return true;
+            if (hash_equals(self::hotp($key, $current + $i), $code)) {
+                return $current + $i;
             }
         }
-        return false;
+        return null;
     }
 
     /**
@@ -94,15 +107,11 @@ class Totp
      */
     public static function verifyOnce($secret, $code, $scopeKey, $window = 1)
     {
-        if (!self::verify($secret, $code, $window)) {
+        $counter = self::matchedCounter($secret, $code, $window);
+        if ($counter === null) {
             return false;
         }
-        $marker = 'totp_used:' . $scopeKey . ':' . hash('sha256', preg_replace('/\s+/', '', (string) $code));
-        if (Cache::get($marker) !== null) {
-            return false;
-        }
-        Cache::set($marker, time());
-        return true;
+        return Cache::increment('totp_used:' . $scopeKey . ':' . $counter) === 1;
     }
 
     /**

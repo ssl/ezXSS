@@ -356,13 +356,14 @@ class ReportsController extends Controller
      */
     public function doRevokeShare($shareId)
     {
+        $this->cap('report.view');
+        $this->cap('report.share');
+
         $share = ReportShare::find($shareId);
         if (!$share) {
             throw new HttpException(404, 'Share not found');
         }
 
-        $this->cap('report.view');
-        $this->cap('report.share');
         $reportId = (int) $share['report_id'];
 
         if (Report::find($reportId)) {
