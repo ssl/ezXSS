@@ -219,6 +219,9 @@ class Report extends Model
             return false;
         }
         $value = (string) $value;
+        if ($field === 'dom') {
+            $value = utf8Clean($value);
+        }
 
         $row = self::query()->from(self::TABLE_DATA)->where('report_id', $reportId)->first();
         if (!$row) {

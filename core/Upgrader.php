@@ -104,44 +104,22 @@ class Upgrader
     }
 
     /**
-     * Columns the 5.0 transforms need that a given 4.x release did not yet have, with that release's defaults.
+     * Columns the 5.0 transforms need that 4.0-4.2 did not all have yet, with their 4.3 defaults.
      *
      * @return array
      */
     private static function legacyShape()
     {
-        $v43 = array('customjs2' => 'TEXT', 'extensions' => 'VARCHAR(255) DEFAULT NULL');
         return array(
-            '4.0' => array(
-                'payloads' => array('spider' => 'INT NOT NULL DEFAULT 0', 'persistent' => "TINYINT(1) NOT NULL DEFAULT '0'") + $v43,
+            'payloads' => array(
+                'spider'     => 'INT NOT NULL DEFAULT 0',
+                'persistent' => "TINYINT(1) NOT NULL DEFAULT '0'",
+                'customjs2'  => 'TEXT',
+                'extensions' => 'VARCHAR(255) DEFAULT NULL',
             ),
-            '4.1' => array(
-                'payloads' => array('spider' => 'INT NOT NULL DEFAULT 0') + $v43,
-                'sessions' => array('archive' => 'INT DEFAULT 0'),
-            ),
-            '4.2' => array(
-                'payloads' => array('spider' => 'INT NOT NULL DEFAULT 0') + $v43,
-                'sessions' => array('archive' => 'INT DEFAULT 0'),
-                'reports_data' => array('extra' => 'LONGTEXT'),
-            ),
-            '4.3' => array(),
+            'sessions' => array('archive' => 'INT DEFAULT 0'),
+            'reports_data' => array('extra' => 'LONGTEXT'),
         );
-    }
-
-    /**
-     * Identify the source release from the columns actually present, not the stored version.
-     *
-     * @return string
-     */
-    private static function detectLegacyVersion()
-    {
-        if (self::columnExists('payloads', 'spider') || self::columnExists('payloads', 'customjs2')) {
-            return '4.3';
-        }
-        if (self::columnExists('payloads', 'persistent')) {
-            return self::tableExists('sessions_data') ? '4.2' : '4.1';
-        }
-        return '4.0';
     }
 
     /**
@@ -212,18 +190,13 @@ class Upgrader
     }
 
     /**
-     * Add the columns the detected release lacked, each with that release's default (safe to repeat).
+     * Add every legacy column that is still missing, whatever the source release (safe to repeat).
      *
      * @param object $db
-     * @param string $version
      */
-    private static function ensureLegacyShape($db, $version)
+    private static function ensureLegacyShape($db)
     {
-        $shape = self::legacyShape();
-        if (!isset($shape[$version])) {
-            return;
-        }
-        foreach ($shape[$version] as $table => $columns) {
+        foreach (self::legacyShape() as $table => $columns) {
             if (!self::tableExists($table)) {
                 continue;
             }
@@ -294,7 +267,8 @@ class Upgrader
             $cols = '`' . implode('`, `', $present) . '`';
             $db->exec(
                 "INSERT INTO `{$dataTable}` (`{$idColumn}`, {$cols}, `compressed`)
-                 SELECT `id`, {$cols}, 0 FROM `{$table}`"
+                 SELECT `id`, {$cols}, 0 FROM `{$table}` `t`
+                 WHERE NOT EXISTS (SELECT 1 FROM `{$dataTable}` `d` WHERE `d`.`{$idColumn}` = `t`.`id`)"
             );
         }
         $db->exec("ALTER TABLE `{$table}` DROP COLUMN `" . implode('`, DROP COLUMN `', $present) . '`');
@@ -321,7 +295,6 @@ class Upgrader
         }
 
         $legacy = self::isLegacy();
-        $legacyVersion = null;
         $preV4 = false;
         if ($legacy) {
             // Pre-4.0 (1.x-3.x) kept the admin in a `password` setting and had no users table.
@@ -329,7 +302,6 @@ class Upgrader
             // so it still identifies a pre-4.0 source on a retry where the 5.0 schema (and its
             // payloads table) already exists, unlike the absence of the payloads table.
             $preV4 = self::rawSetting('password') !== null;
-            $legacyVersion = self::detectLegacyVersion();
             if ($preV4) {
                 self::prepareLegacyPreV4($db);
             }
@@ -338,7 +310,7 @@ class Upgrader
         $migrated = Migrator::run();
 
         if ($legacy) {
-            self::ensureLegacyShape($db, $legacyVersion);
+            self::ensureLegacyShape($db);
         }
 
         self::transformReports($db);
@@ -744,6 +716,12 @@ class Upgrader
             return;
         }
         $db->exec("UPDATE `settings` SET `setting` = 'collect_useragent' WHERE `setting` = 'collect_user-agent'");
+        // 4.x read the lowest id, so that row stays.
+        $db->exec(
+            "DELETE `s1` FROM `settings` `s1`
+             INNER JOIN `settings` `s2`
+             ON `s1`.`setting` = `s2`.`setting` AND `s1`.`id` > `s2`.`id`"
+        );
         if (self::columnExists('settings', 'setting')) {
             $db->exec("ALTER TABLE `settings` MODIFY `setting` VARCHAR(191) NOT NULL");
         }

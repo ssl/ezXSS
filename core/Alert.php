@@ -494,6 +494,8 @@ class Alert
     private static function http(array $request)
     {
         $ch = curl_init($request['url']);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 5);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         if (isset($request['curl'])) {
             foreach ($request['curl'] as $opt => $val) {
                 curl_setopt($ch, $opt, $val);

@@ -124,7 +124,7 @@ class InstallController extends Controller
         try {
             $data = $this->runInstall($username, $password);
         } catch (Exception $e) {
-            Log::event('install', 0, 'Install failed: ' . $e->getMessage(), USER_IP);
+            error_log('ezXSS: install failed: ' . $e->getMessage());
             throw new HttpException(409, 'Installation failed.');
         }
 

@@ -90,7 +90,7 @@ class UpdateController extends Controller
         try {
             $summary = Upgrader::run();
         } catch (Exception $e) {
-            Log::event('update', 0, 'Upgrade failed: ' . $e->getMessage(), USER_IP);
+            error_log('ezXSS: upgrade failed: ' . $e->getMessage());
             throw new HttpException(500, 'Upgrade failed.');
         }
 
@@ -135,7 +135,7 @@ class UpdateController extends Controller
             $version = (string) Config::get('VERSION', '5.0');
             Setting::put('version', $version);
         } catch (Exception $e) {
-            Log::event('update', 0, 'Update failed: ' . $e->getMessage(), USER_IP);
+            error_log('ezXSS: update failed: ' . $e->getMessage());
             throw new HttpException(500, 'Update failed.');
         }
 
