@@ -25,6 +25,12 @@ class CallbackController extends Controller
     private $persistResponse = null;
 
     /**
+     * Alert payload to dispatch after the response is flushed, so slow alert
+     * channels never hold the ingest connection open. Null when there is none.
+     */
+    private $pendingAlert = null;
+
+    /**
      * Fields the server sets on the callback object; never taken from the posted body.
      */
     const INTERNAL_FIELDS = array('id', 'time', 'domain', 'inferredMeta', 'screenshotData', 'screenshotDecoded', 'screenshotBase');
@@ -56,11 +62,35 @@ class CallbackController extends Controller
 
         if ($this->persistResponse !== null) {
             echo $this->persistResponse;
-            exit;
+        } else {
+            echo self::PLACEHOLDER;
         }
 
-        echo self::PLACEHOLDER;
+        self::finishRequest();
+
+        if ($this->pendingAlert !== null) {
+            try {
+                Alert::dispatch($this->pendingAlert);
+            } catch (Throwable $e) {
+            }
+        }
         exit;
+    }
+
+    /**
+     * Flush the response to the client and end the request where the SAPI allows
+     * it, so alert dispatch runs without the caller waiting on it.
+     */
+    private static function finishRequest()
+    {
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+        } else {
+            @ob_end_flush();
+            @flush();
+        }
     }
 
     /**
@@ -357,10 +387,7 @@ class CallbackController extends Controller
         $isCollected = strpos((string) $data->referer, 'Collected page via ') !== false;
 
         if ((($doubleReport !== false && $filterAlert === '1') || $doubleReport === false) && !$isCollected) {
-            try {
-                Alert::dispatch($this->alertPayload($data, $reportArray));
-            } catch (Throwable $e) {
-            }
+            $this->pendingAlert = $this->alertPayload($data, $reportArray);
         }
     }
 

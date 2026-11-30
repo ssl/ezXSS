@@ -5,6 +5,28 @@ class Setting extends Model
     protected static $primaryKey = 'id';
 
     /**
+     * All settings for this request, keyed by name. Null until first loaded;
+     * reset to null by put()/putMany() so the next read reflects the write.
+     */
+    private static $cache = null;
+
+    /**
+     * Load every setting once per request into the in-memory map.
+     *
+     * @return array
+     */
+    private static function cache()
+    {
+        if (self::$cache === null) {
+            self::$cache = array();
+            foreach (self::query()->get() as $row) {
+                self::$cache[$row['setting']] = $row['value'];
+            }
+        }
+        return self::$cache;
+    }
+
+    /**
      * Read a single setting value (string) or a default when absent.
      *
      * @param string $setting
@@ -12,8 +34,8 @@ class Setting extends Model
      */
     public static function get($setting, $default = null)
     {
-        $row = self::query()->where('setting', $setting)->first();
-        return $row ? $row['value'] : $default;
+        $cache = self::cache();
+        return array_key_exists($setting, $cache) ? $cache[$setting] : $default;
     }
 
     /**
@@ -55,6 +77,7 @@ class Setting extends Model
             . ' ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)'
         );
         $stmt->execute(array((string) $setting, (string) $value));
+        self::$cache = null;
     }
 
     /**
@@ -81,5 +104,6 @@ class Setting extends Model
             . ' ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)'
         );
         $stmt->execute($params);
+        self::$cache = null;
     }
 }
