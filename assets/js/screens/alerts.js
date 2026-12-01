@@ -221,7 +221,7 @@ window.EZ = window.EZ || {};
     function syncRow() { row.hidden = !(mailMaster && mailMaster.checked); if (!row.hidden) { syncBtn(); } }
 
     EZ.api.get("/settings", { noGlobalError: true }).then(function (res) {
-      var smtp = (res && res.data && res.data.smtp) || {};
+      var smtp = (res && res.data && ((res.data.settings && res.data.settings.smtp) || res.data.smtp)) || {};
       sel.value = smtp.enabled ? "smtp" : "php";
       syncBtn();
     }).catch(function () {});
@@ -250,7 +250,7 @@ window.EZ = window.EZ || {};
     foot.innerHTML = "";
     EZ.ui.openModal("smtp-modal");
     EZ.api.get("/settings", { noGlobalError: true }).then(function (res) {
-      var smtp = (res && res.data && res.data.smtp) || {};
+      var smtp = (res && res.data && ((res.data.settings && res.data.settings.smtp) || res.data.smtp)) || {};
       var sec = smtp.security || "tls";
       var secOpts = [["tls", "STARTTLS (port 587)"], ["ssl", "SSL/TLS (port 465)"], ["none", "None"]]
         .map(function (o) { return '<option value="' + o[0] + '"' + (sec === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("");
