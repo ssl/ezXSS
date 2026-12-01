@@ -69,7 +69,7 @@ window.EZ = window.EZ || {};
       return '<option value="' + k + '"' + (String(s.filter) === k ? " selected" : "") + ">" + util.escapeHtml(FILTERS[k]) + "</option>";
     }).join("");
 
-    var themeList = (themes && themes.length) ? themes : ["dark"];
+    var themeList = (themes && themes.length) ? themes : ["carbon"];
     var themeBtns = themeList.map(function (t) {
       var label = EZ.ui.themeLabel(t);
       return '<button type="button" data-set-theme="' + util.escapeHtml(t) + '">' + util.escapeHtml(label) + "</button>";
@@ -126,8 +126,8 @@ window.EZ = window.EZ || {};
           '<input class="input mono" type="number" min="0" data-field="callback_max_body_kb" style="max-width:200px" value="' + util.escapeHtml(String(s.callback_max_body_kb != null ? s.callback_max_body_kb : 0)) + '">', true) +
       "</div>";
 
-    var defaultTheme =(s.theme || "dark").toString().toLowerCase().replace(/[^a-z0-9]/g, "") || "dark";
-    if (defaultTheme === "default") { defaultTheme = "dark"; }
+    var defaultTheme =(s.theme || "carbon").toString().toLowerCase().replace(/[^a-z0-9]/g, "") || "carbon";
+    if (defaultTheme === "default" || defaultTheme === "dark") { defaultTheme = "carbon"; }
     dom.qsa("[data-set-theme]", p).forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-set-theme") === defaultTheme));
       dom.on(b, "click", function () {

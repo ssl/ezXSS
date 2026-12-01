@@ -342,14 +342,14 @@ class SettingsController extends Controller
     }
 
     /**
-     * Installed theme ids: the :root "dark" base plus each [data-theme="..."].
+     * Installed theme ids: the :root "carbon" base plus each [data-theme="..."].
      *
      * @return bool
      */
     private function availableThemes()
     {
-        $order = array('classic', 'light', 'dark', 'ocean');
-        $present = array('dark' => true);
+        $order = array('classic', 'light', 'carbon', 'ocean');
+        $present = array('carbon' => true);
         $cssFile = FRAMEWORK_ROOT . '/assets/app.css';
         if (is_file($cssFile)) {
             $css = (string) file_get_contents($cssFile);
@@ -366,7 +366,7 @@ class SettingsController extends Controller
         foreach (array_keys($present) as $t) {
             if (!in_array($t, $out, true)) { $out[] = $t; }
         }
-        return !empty($out) ? $out : array('classic', 'dark');
+        return !empty($out) ? $out : array('classic', 'carbon');
     }
 
     /**

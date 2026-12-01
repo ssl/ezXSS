@@ -63,7 +63,7 @@ class View
             }
         } catch (Throwable $e) {
         }
-        if ($theme === 'default' || $theme === 'dark') {
+        if ($theme === 'default' || $theme === 'dark' || $theme === 'carbon') {
             return '';
         }
         return ' data-theme="' . $theme . '"';

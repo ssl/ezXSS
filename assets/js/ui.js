@@ -22,13 +22,13 @@ window.EZ = window.EZ || {};
 
   var NAV_FOR_SCREEN = { dashboard: "dashboard", reports: "reports", report: "reports", payloads: "payloads", sessions: "sessions", "session-requests": "sessions" };
 
-  var THEME_LABELS = { classic: "Classic", light: "Light", dark: "Carbon", ocean: "Ocean" };
+  var THEME_LABELS = { classic: "Classic", light: "Light", carbon: "Carbon", ocean: "Ocean" };
 
-  var THEMES = ["classic", "light", "dark", "ocean"];
+  var THEMES = ["classic", "light", "carbon", "ocean"];
 
   function sanitizeTheme(name) {
     var t = String(name == null ? "" : name).toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (t === "default") { t = "dark"; }
+    if (t === "default" || t === "dark") { t = "carbon"; }
     return t === "" ? "classic" : t;
   }
   function themeLabel(name) {
@@ -48,7 +48,7 @@ window.EZ = window.EZ || {};
   }
   function applyTheme(name, persist) {
     var theme = sanitizeTheme(name);
-    if (theme === "dark") { root.removeAttribute("data-theme"); }
+    if (theme === "carbon") { root.removeAttribute("data-theme"); }
     else { root.setAttribute("data-theme", theme); }
     if (persist !== false) {
       try { localStorage.setItem(EZ.config.themeKey, theme); } catch (e) {}
