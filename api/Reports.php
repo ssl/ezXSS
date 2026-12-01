@@ -50,6 +50,8 @@ class ReportsController extends Controller
             header('Content-Disposition: attachment; filename="report-' . $id . '-dom.html"');
             header('Content-Length: ' . strlen($dom));
             header('X-Content-Type-Options: nosniff');
+            header('Cache-Control: no-store');
+            header('Pragma: no-cache');
         }
         echo $dom;
         exit;

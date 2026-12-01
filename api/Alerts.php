@@ -63,6 +63,10 @@ class AlertsController extends Controller
     {
         $this->begin('POST');
 
+        if (!Security::rateLimit('alerttest:u' . (int) Auth::id(), 5, 300)) {
+            throw new HttpException(429, 'Too many test alerts. Try again in a few minutes.');
+        }
+
         return $this->respond($this->doTest());
     }
 
