@@ -343,7 +343,7 @@ class Alert
         $hasShot = !empty($report['screenshotBase']);
         if ($hasShot) {
             $attachment = chunk_split((string) $report['screenshotBase']);
-            $escaped['screenshot'] = '<img style="max-width:100%;" src="cid:ezXSS">';
+            $escaped['screenshot'] = '<img style="display:block;width:100%;max-width:100%;border:1px solid #e3e3ea;border-radius:6px;" src="cid:ezXSS">';
         } else {
             $escaped['screenshot'] = '';
         }
