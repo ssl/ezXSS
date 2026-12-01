@@ -36,6 +36,7 @@ Register listeners on core hooks via `Hook::listen($event, $callback, $priority)
 | `auth.login` | fire | after successful login | per-rank side effects, welcome back |
 | `user.created` | fire | after a user is created | assign rank, send credentials |
 | `payload.before_create` | fire | before a payload is created | enforce quota (throw to block) |
+| `payload.assembled` | filter | payload build, after assembly | edit the served payload (prepend a header, inject code) |
 | `report.before_store` | filter | callback ingest, before store | enrich (geo), or return null to drop |
 | `report.stored` | fire | after a report is stored | post-store side effects |
 | `report.view` | filter | single report fetch | mask fields by rank (data retention) |

@@ -120,6 +120,9 @@ class PayloadBuilder
 
         $content = str_replace('{{clientKey}}', self::jsEscape(Setting::clientKey()), $content);
 
+        // Let extensions filter the finished payload (e.g. prepend a header banner).
+        $content = Hook::filter('payload.assembled', $content, $config);
+
         return $content;
     }
 
