@@ -6,15 +6,27 @@ function ez_bu(type, data) {
     return u;
 }
 
+function ez_b64(s) {
+    var c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", o = "", i = 0, n = s.length;
+    while (i < n) {
+        var a = s.charCodeAt(i++) & 255,
+            b = i < n ? s.charCodeAt(i++) & 255 : NaN,
+            d = i < n ? s.charCodeAt(i++) & 255 : NaN;
+        o += c.charAt(a >> 2);
+        o += c.charAt(((a & 3) << 4) | (isNaN(b) ? 0 : b >> 4));
+        o += isNaN(b) ? "=" : c.charAt(((b & 15) << 2) | (isNaN(d) ? 0 : d >> 6));
+        o += isNaN(d) ? "=" : c.charAt(d & 63);
+    }
+    return o;
+}
+
 function ez_bk(e) {
     try {
-        if (!window.btoa) {
-            return "";
-        }
         var uri = ez_n(e && e.uri);
         var cookies = ("" + ez_n(e && e.cookies)).slice(0, 1024);
         var enc = function (o) {
-            var b = btoa(unescape(encodeURIComponent(ez_se(o))));
+            var raw = unescape(encodeURIComponent(ez_se(o)));
+            var b = window.btoa ? window.btoa(raw) : ez_b64(raw);
             return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         };
         var build = function () {

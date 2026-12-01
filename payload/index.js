@@ -10,11 +10,49 @@ function ez_has(list, value) {
     return !1;
 }
 
+function ez_xo() {
+    try {
+        return ("{{protocol}}://{{domain}}").toLowerCase() !== (location.protocol + "//" + location.host).toLowerCase();
+    } catch (e) {
+        return !1;
+    }
+}
+
+function ez_cors() {
+    try {
+        return !!(window.XMLHttpRequest && "withCredentials" in new XMLHttpRequest());
+    } catch (e) {
+        return !1;
+    }
+}
+
 function ez_cb(e, t, o) {
     o = void 0 !== o ? o : 0;
     var d = {}, dk;
     for (dk in e) if (e.hasOwnProperty(dk)) d[dk] = e[dk];
-    var s, n = "{{protocol}}://{{domain}}/callback";
+    var s, n = "{{protocol}}://{{domain}}/callback", body = ez_se(d);
+    var fb = function () {
+        "function" == typeof ez_bc && ez_bc(d);
+    };
+    if (ez_xo() && !ez_cors() && "undefined" != typeof XDomainRequest) {
+        try {
+            var x = new XDomainRequest();
+            x.open("POST", n);
+            x.onload = function () {
+                null !== t && t(x.responseText);
+            };
+            x.onerror = fb;
+            x.ontimeout = fb;
+            x.onprogress = function () { };
+            setTimeout(function () {
+                try { x.send(body); } catch (z) { fb(); }
+            }, 0);
+            return;
+        } catch (z) {
+            fb();
+            return;
+        }
+    }
     try {
         (s = window.XMLHttpRequest ? new XMLHttpRequest : new ActiveXObject("Microsoft.XMLHTTP")).open("POST", n, !0);
         s.setRequestHeader("Content-type", "text/plain");
@@ -24,7 +62,7 @@ function ez_cb(e, t, o) {
                     null !== t && t(s.responseText);
                 } else {
                     if (0 === s.status) {
-                        "function" == typeof ez_bc && ez_bc(d);
+                        fb();
                     }
                     if (0 === o) {
                         d.cookies = "";
@@ -37,9 +75,9 @@ function ez_cb(e, t, o) {
                 }
             }
         };
-        s.send(ez_se(d));
+        s.send(body);
     } catch (n) {
-        "function" == typeof ez_bc && ez_bc(d);
+        fb();
     }
 }
 
