@@ -194,8 +194,8 @@ class InstallController extends Controller
         if (preg_match('/[^A-Za-z0-9]/', $username)) {
             throw new Exception('Invalid characters in the username. Use a-Z0-9');
         }
-        if (strlen($username) < 2 || strlen($username) > 25) {
-            throw new Exception('Username needs to be between 2-25 long');
+        if (strlen($username) < 2 || strlen($username) > 60) {
+            throw new Exception('Username needs to be between 2-60 long');
         }
     }
 

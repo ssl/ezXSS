@@ -11,7 +11,7 @@
   }
 
   function validUsername(u) {
-    return /^[A-Za-z0-9]{2,25}$/.test(u);
+    return /^[A-Za-z0-9]{2,60}$/.test(u);
   }
   function validPassword(p) {
     return (p || "").length >= 12;
@@ -31,7 +31,7 @@
       var code = ((el("code") || {}).value || "").trim();
 
       if (!validUsername(u)) {
-        showError("Username must be 2-25 characters, letters and numbers only.");
+        showError("Username must be 2-60 characters, letters and numbers only.");
         return;
       }
       if (!validPassword(p)) {

@@ -2,7 +2,7 @@
 
 CREATE TABLE IF NOT EXISTS `users` (
     `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `username`    VARCHAR(25) NOT NULL,
+    `username`    VARCHAR(60) NOT NULL,
     `password`    VARCHAR(255) NOT NULL,
     `role`        VARCHAR(50) NOT NULL DEFAULT 'user',
     `permissions` JSON DEFAULT NULL,
