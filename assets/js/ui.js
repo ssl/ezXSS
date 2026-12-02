@@ -28,7 +28,6 @@ window.EZ = window.EZ || {};
 
   function sanitizeTheme(name) {
     var t = String(name == null ? "" : name).toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (t === "default" || t === "dark") { t = "carbon"; }
     return t === "" ? "classic" : t;
   }
   function themeLabel(name) {
@@ -48,8 +47,7 @@ window.EZ = window.EZ || {};
   }
   function applyTheme(name, persist) {
     var theme = sanitizeTheme(name);
-    if (theme === "carbon") { root.removeAttribute("data-theme"); }
-    else { root.setAttribute("data-theme", theme); }
+    root.setAttribute("data-theme", theme);
     if (persist !== false) {
       try { localStorage.setItem(EZ.config.themeKey, theme); } catch (e) {}
     }

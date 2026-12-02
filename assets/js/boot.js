@@ -7,8 +7,7 @@
   }
   function apply(name) {
     var t = sanitize(name);
-    if (t === "default" || t === "dark") { t = "carbon"; }
-    if (t && t !== "carbon") { root.setAttribute("data-theme", t); }
+    if (t) { root.setAttribute("data-theme", t); }
     else { root.removeAttribute("data-theme"); }
   }
 

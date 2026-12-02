@@ -126,8 +126,7 @@ window.EZ = window.EZ || {};
           '<input class="input mono" type="number" min="0" data-field="callback_max_body_kb" style="max-width:200px" value="' + util.escapeHtml(String(s.callback_max_body_kb != null ? s.callback_max_body_kb : 0)) + '">', true) +
       "</div>";
 
-    var defaultTheme =(s.theme || "carbon").toString().toLowerCase().replace(/[^a-z0-9]/g, "") || "carbon";
-    if (defaultTheme === "default" || defaultTheme === "dark") { defaultTheme = "carbon"; }
+    var defaultTheme = (s.theme || "classic").toString().toLowerCase().replace(/[^a-z0-9]/g, "") || "classic";
     dom.qsa("[data-set-theme]", p).forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-set-theme") === defaultTheme));
       dom.on(b, "click", function () {

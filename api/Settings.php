@@ -342,7 +342,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * Installed theme ids: the :root "carbon" base plus each [data-theme="..."].
+     * Installed theme ids, read from each [data-theme="..."] block in the stylesheet.
      *
      * @return bool
      */
