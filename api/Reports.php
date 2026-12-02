@@ -274,7 +274,7 @@ class ReportsController extends Controller
      * Create an on-request share (needs report.share AND edit access). Validates the columns and the optional expiry.
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function doCreateShare($id, $body)
@@ -430,7 +430,7 @@ class ReportsController extends Controller
      *
      * @param string $value
      * @throws HttpException
-     * @return string|null
+     * @return int|null
      */
     private function parseExpiry($value)
     {

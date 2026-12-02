@@ -38,7 +38,7 @@ class AccountController extends Controller
     /**
      * Save the acting user's own notepad text.
      *
-     * @param string $body
+     * @param array $body
      * @return array
      */
     public function doSaveNotepad($body)
@@ -52,7 +52,7 @@ class AccountController extends Controller
     /**
      * Validate and coerce a notepad body to a bounded string.
      *
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function validateNotepad($body)

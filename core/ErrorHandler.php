@@ -64,7 +64,7 @@ class ErrorHandler
     /**
      * Handle a throwable and emit the JSON error envelope.
      *
-     * @param string $e
+     * @param Throwable $e
      */
     public static function handle($e)
     {

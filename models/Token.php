@@ -148,7 +148,7 @@ class Token extends Model
      *
      * @param int $userId
      * @param string $type
-     * @return bool
+     * @return array
      */
     public static function listForUser($userId, $type = 'apikey')
     {

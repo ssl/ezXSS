@@ -24,10 +24,7 @@ class CallbackController extends Controller
      */
     private $persistResponse = null;
 
-    /**
-     * Alert payload to dispatch after the response is flushed, so slow alert
-     * channels never hold the ingest connection open. Null when there is none.
-     */
+    /** Alert dispatched after the response is flushed, so slow channels don't hold the connection. */
     private $pendingAlert = null;
 
     /**
@@ -72,11 +69,7 @@ class CallbackController extends Controller
         exit;
     }
 
-    /**
-     * Dispatch the queued alert (if any) and clear it. Called after the response
-     * is flushed on the HTTP path, and synchronously by processInferred() whose
-     * throwaway controller never reaches handle().
-     */
+    /** Dispatch the queued alert (if any) and clear it. */
     private function dispatchPendingAlert()
     {
         if ($this->pendingAlert === null) {
@@ -90,10 +83,7 @@ class CallbackController extends Controller
         }
     }
 
-    /**
-     * Flush the response to the client and end the request where the SAPI allows
-     * it, so alert dispatch runs without the caller waiting on it.
-     */
+    /** Flush the response and end the request so later work doesn't block the caller. */
     private static function finishRequest()
     {
         if (function_exists('fastcgi_finish_request')) {
@@ -188,7 +178,7 @@ class CallbackController extends Controller
     /**
      * Read and normalize the request body into an object.
      *
-     * @return array|null
+     * @return object|null
      */
     public function readBody()
     {

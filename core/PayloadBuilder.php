@@ -158,13 +158,7 @@ class PayloadBuilder
     }
 
     /**
-     * Shadow define/module/exports so a UMD bundle takes only its browser-global branch.
-     *
-     * The html2canvas UMD header registers as an anonymous AMD module whenever the target
-     * page exposes define.amd (RequireJS, Dojo). That leaves window.html2canvas unset, so no
-     * screenshot is taken, and RequireJS then throws on the anonymous define, breaking the
-     * target page's module loading. Running the bundle with define/module/exports shadowed to
-     * undefined forces the global branch, so it always assigns window.html2canvas.
+     * Shadow define/module/exports so the html2canvas UMD bundle takes its window-global branch, not AMD (which would leave window.html2canvas unset on RequireJS pages).
      *
      * @param string $lib
      * @return string

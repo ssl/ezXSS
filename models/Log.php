@@ -80,7 +80,7 @@ class Log extends Model
     /**
      * Apply the listPaged/countFiltered filter map to a QueryBuilder.
      *
-     * @param string $q
+     * @param QueryBuilder $q
      * @param array $filters
      */
     private static function applyFilters($q, $filters)

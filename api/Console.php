@@ -99,7 +99,7 @@ class ConsoleController extends Controller
      * Enqueue a generic console command (needs edit access).
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      * @return array
      */
@@ -163,7 +163,7 @@ class ConsoleController extends Controller
      * Start the reverse proxy (needs edit access): validate ipport, enqueue.
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      * @return array
      */
@@ -227,7 +227,7 @@ class ConsoleController extends Controller
     /**
      * Enqueue a console command over an id array in one request.
      *
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function doBulk($body)

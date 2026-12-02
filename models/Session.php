@@ -32,7 +32,7 @@ class Session extends Model
     /**
      * Handle a persistent-mode callback: init stores a session row, ping updates it.
      *
-     * @param array $data
+     * @param object $data
      * @return string
      */
     public static function handleCallback($data)
@@ -92,7 +92,7 @@ class Session extends Model
     /**
      * Store a persistent session (a light `sessions` row + a `sessions_data` blob row).
      *
-     * @param array $data
+     * @param object $data
      */
     public static function storeInit($data)
     {

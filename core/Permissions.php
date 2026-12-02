@@ -234,9 +234,7 @@ class Permissions
     }
 
     /**
-     * Coerce an override value to a genuine boolean, mirroring Controller::asBool.
-     * Returns null for any value that is not an accepted boolean token, so the
-     * caller can skip it instead of casting (which would turn "false" into true).
+     * Coerce an override value to a boolean, or null if it is not a boolean token.
      *
      * @param mixed $value
      * @return bool|null

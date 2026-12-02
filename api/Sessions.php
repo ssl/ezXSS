@@ -358,7 +358,7 @@ class SessionsController extends Controller
     /**
      * Apply a bulk state change (archive/unarchive/delete) over an id array or a scope, skipping each group the actor cannot edit.
      *
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function doBulk($body)
@@ -396,7 +396,7 @@ class SessionsController extends Controller
     /**
      * Resolve a scope descriptor to the representative ids of every matching group, refusing more than SCOPE_MAX.
      *
-     * @param string $scope
+     * @param array $scope
      * @throws HttpException
      * @return array
      */
@@ -449,7 +449,7 @@ class SessionsController extends Controller
     /**
      * Normalize a scope object into a countGroups/groupRepresentativeIds $opts array.
      *
-     * @param string $raw
+     * @param array $raw
      * @throws HttpException
      */
     private function validScope($raw)

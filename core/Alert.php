@@ -9,11 +9,7 @@ class Alert
     const METHOD_SLACK = 3;
     const METHOD_DISCORD = 4;
 
-    /**
-     * Optional outbound-HTTP transport seam. When null (production) http()
-     * dispatches via curl; tests set a callable(array $request): bool to capture
-     * the composed request instead of making a network call.
-     */
+    /** Test seam: when set, http() invokes it instead of dispatching via curl. */
     public static $transport = null;
 
     /**

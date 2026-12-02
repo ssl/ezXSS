@@ -326,7 +326,7 @@ class PublicRouter
     /**
      * Emit the panel-scoped response headers (content type + cache + CSP) shared by the panel shell and the first-run screens.
      *
-     * @param int $
+     * @param int $status
      */
     public static function panelShellHeaders($status = 200)
     {

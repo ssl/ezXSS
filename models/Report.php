@@ -305,7 +305,7 @@ class Report extends Model
      *
      * @param array $values
      * @param array $columns
-     * @return bool
+     * @return int|false
      */
     public static function searchForDuplicates(array $values, array $columns)
     {
@@ -638,7 +638,7 @@ class Report extends Model
     /**
      * Cached per-payload report counts (payload => count), newest-heavy first.
      *
-     * @return bool
+     * @return array
      */
     public static function perPayloadCached()
     {
@@ -1026,7 +1026,7 @@ class Report extends Model
      * Route a beacon signal into the report pipeline.
      *
      * @param array $sig
-     * @return bool
+     * @return int|false
      */
     public static function recordBeaconSignal(array $sig)
     {

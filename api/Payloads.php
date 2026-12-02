@@ -234,7 +234,7 @@ class PayloadsController extends Controller
     /**
      * Create a payload (payload.create); payload.viewall may set the owner and skips the panel-domain and domain-conflict checks.
      *
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function doCreate($body)
@@ -285,7 +285,7 @@ class PayloadsController extends Controller
     /**
      * Resolve the owner id for a create: without payload.viewall it is always the actor.
      *
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      * @return int
      */
@@ -316,7 +316,7 @@ class PayloadsController extends Controller
      * Reassign an existing payload to another owner (payload.viewall + payload.create), refusing a domain collision for the target user.
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      * @return array
      */
@@ -375,7 +375,7 @@ class PayloadsController extends Controller
      * Update editable config (edit access). Enforces the global persistent/beacon/spider switches and the behaviour capability of each changed field.
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function doUpdate($id, $body)
@@ -521,7 +521,7 @@ class PayloadsController extends Controller
      * Add a page to a payload. Path must start with "/" and not contain "~".
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      * @return array
      */
@@ -583,7 +583,7 @@ class PayloadsController extends Controller
      * Add an allow/deny domain filter. Domain supports wildcards.
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      * @return array
      */

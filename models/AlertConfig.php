@@ -45,7 +45,7 @@ class AlertConfig extends Model
      * @param int $userId
      * @param int $methodId
      * @param string $field
-     * @return bool
+     * @return string|bool
      */
     public static function getField($userId, $methodId, $field = 'value1')
     {

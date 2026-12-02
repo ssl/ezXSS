@@ -116,7 +116,7 @@ class ShareController extends Controller
     /**
      * Resolve the target user from an add/remove/change body (by username).
      *
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     private function findTargetUser($body)

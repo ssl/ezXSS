@@ -298,7 +298,7 @@ class UsersController extends Controller
     /**
      * Create a user. Requires user.manage, plus user.roles for a permissions override.
      *
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function doCreate($body)
@@ -364,7 +364,7 @@ class UsersController extends Controller
      * Update a user (user.manage, or self); username, role and ban need user.manage, permissions also user.roles.
      *
      * @param int $id
-     * @param string $body
+     * @param array $body
      * @throws HttpException
      */
     public function doUpdate($id, $body)

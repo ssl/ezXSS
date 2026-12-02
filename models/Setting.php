@@ -4,10 +4,7 @@ class Setting extends Model
     protected static $table = 'settings';
     protected static $primaryKey = 'id';
 
-    /**
-     * All settings for this request, keyed by name. Null until first loaded;
-     * reset to null by put()/putMany() so the next read reflects the write.
-     */
+    /** Per-request settings cache, keyed by name; null until loaded, reset by put()/putMany(). */
     private static $cache = null;
 
     /**
@@ -42,7 +39,7 @@ class Setting extends Model
      * Whether a boolean-style setting is enabled (stored value === '1').
      *
      * @param string $setting
-     * @return string
+     * @return bool
      */
     public static function enabled($setting)
     {

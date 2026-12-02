@@ -36,7 +36,7 @@ abstract class Model
      * Create a new record.
      *
      * @param array $data
-     * @return array
+     * @return string
      */
     public static function create($data)
     {
@@ -48,7 +48,7 @@ abstract class Model
      *
      * @param int $id
      * @param array $data
-     * @return array
+     * @return bool
      */
     public static function update($id, $data)
     {
@@ -79,7 +79,7 @@ abstract class Model
     /**
      * Translate a database constraint error into a friendly message.
      *
-     * @param string $exception
+     * @param Throwable $exception
      * @return string
      */
     public static function parseConstraintError($exception)

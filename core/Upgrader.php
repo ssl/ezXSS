@@ -1222,7 +1222,7 @@ class Upgrader
      *
      * @param object $db
      * @param string $setting
-     * @param array
+     * @param string $value
      */
     private static function upsertSetting($db, $setting, $value)
     {

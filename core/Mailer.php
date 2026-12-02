@@ -1,11 +1,7 @@
 <?php
 class Mailer
 {
-    /**
-     * Optional mail transport seam. When null (production) send() uses SMTP or
-     * mail(); tests set a callable(array{to,subject,body,headers}): bool to
-     * capture the message instead of delivering it.
-     */
+    /** Test seam: when set, send() invokes it instead of SMTP/mail(). */
     public static $transport = null;
 
     /**
@@ -14,7 +10,7 @@ class Mailer
      * @param string $to
      * @param string $subject
      * @param string $body
-     * @param array $headers
+     * @param string $headers
      * @return bool
      */
     public static function send($to, $subject, $body, $headers)
@@ -57,7 +53,7 @@ class Mailer
      * @param string $to
      * @param string $subject
      * @param string $body
-     * @param array $headers
+     * @param string $headers
      * @return bool
      */
     private static function sendPhpMail($to, $subject, $body, $headers)
@@ -130,7 +126,7 @@ class Mailer
      * @param string $to
      * @param string $subject
      * @param string $body
-     * @param array $headers
+     * @param string $headers
      */
     public static function buildMessage(array $cfg, $to, $subject, $body, $headers)
     {
@@ -163,7 +159,7 @@ class Mailer
      * @param string $to
      * @param string $subject
      * @param string $body
-     * @param array $headers
+     * @param string $headers
      * @throws Exception
      * @return bool
      */

@@ -196,7 +196,7 @@ class User extends Model
      *
      * @param string $forTable
      * @param int $forId
-     * @return bool
+     * @return array
      */
     public static function allSharedAccess($forTable, $forId)
     {

@@ -235,7 +235,7 @@ class DashboardController extends Controller
      * Fetch the latest version from the status service.
      *
      * @param string $version
-     * @return string|null
+     * @return array|null
      */
     private function fetchVersionStatus($version)
     {

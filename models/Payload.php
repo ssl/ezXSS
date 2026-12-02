@@ -300,7 +300,7 @@ class Payload extends Model
     /**
      * Delete a payload and cascade-remove its sub-rows (pages, filters, collect) and sharing rows.
      *
-     * @param int $payload
+     * @param int $payloadId
      */
     public static function deleteCascade($payloadId)
     {

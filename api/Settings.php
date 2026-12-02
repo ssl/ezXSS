@@ -344,7 +344,7 @@ class SettingsController extends Controller
     /**
      * Installed theme ids, read from each [data-theme="..."] block in the stylesheet.
      *
-     * @return bool
+     * @return array
      */
     private function availableThemes()
     {
