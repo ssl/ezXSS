@@ -561,9 +561,12 @@ window.EZ = window.EZ || {};
     var channels = (csp && csp.channels && typeof csp.channels === "object") ? csp.channels : {};
     var chKeys = Object.keys(channels);
     var isProbe = !!(csp && csp.probe);
-    var rows = (csp && typeof csp.policy === "string" && csp.policy) ? cspPolicyRows(csp.policy, rep.payload) : "";
+    var policy = (csp && typeof csp.policy === "string") ? csp.policy : "";
+    var cspOff = (csp && csp.collected === false) || policy === "Not collected";
+    var rows = (!cspOff && policy) ? cspPolicyRows(policy, rep.payload) : "";
     if (!isProbe && !permitted.length && !chKeys.length) {
-      return rows || dataRow("CSP", '<span class="muted">No CSP detected</span>');
+      if (rows) { return rows; }
+      return cspOff ? "" : dataRow("CSP", '<span class="muted">No CSP detected</span>');
     }
     if (isProbe) {
       var dir = csp.probe_directive ? String(csp.probe_directive) : (permitted[0] || "");

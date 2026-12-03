@@ -523,7 +523,8 @@ class CallbackController extends Controller
             $csp['nonce'] = $nonce;
         }
 
-        if (isset($data->csp) && is_string($data->csp) && trim($data->csp) !== '') {
+        $cspOff = isset($data->csp) && is_string($data->csp) && trim($data->csp) === 'Not collected';
+        if (!$cspOff && isset($data->csp) && is_string($data->csp) && trim($data->csp) !== '') {
             $csp['policy'] = substr(trim($data->csp), 0, self::LIMIT_CSP);
         }
 
@@ -535,6 +536,10 @@ class CallbackController extends Controller
             if (isset($data->ez_probe_channel) && is_scalar($data->ez_probe_channel) && (string) $data->ez_probe_channel !== '') {
                 $csp['probe_channel'] = utf8CleanCut((string) $data->ez_probe_channel, 64);
             }
+        }
+
+        if ($cspOff && !isset($csp['policy']) && empty($csp['probe'])) {
+            $csp['collected'] = false;
         }
 
         return array(
