@@ -540,17 +540,23 @@ window.EZ = window.EZ || {};
     { key: "dest", label: "Destination", header: "Sec-Fetch-Dest" },
     { key: "user", label: "User gesture", header: "Sec-Fetch-User" }
   ];
+  var SEC_FETCH_TRIVIAL = { site: "same-origin", mode: "cors", dest: "empty" };
   function secFetchRow(rep) {
     var sf = (rep.meta && rep.meta.sec_fetch) || {};
-    var tags = SEC_FETCH_FIELDS.filter(function (f) {
+    var present = SEC_FETCH_FIELDS.filter(function (f) {
       return sf[f.key] !== undefined && sf[f.key] !== null && String(sf[f.key]) !== "";
-    }).map(function (f) {
+    });
+    if (!present.length) { return ""; }
+    var deviates = present.some(function (f) {
+      return String(sf[f.key]) !== SEC_FETCH_TRIVIAL[f.key];
+    });
+    if (!deviates) { return ""; }
+    var tags = present.map(function (f) {
       var raw = String(sf[f.key]);
       var shown = f.key === "user" && raw === "?1" ? "yes" : raw;
       return '<span class="tag" title="' + util.escapeHtml(f.header + ": " + raw) + '">' +
         util.escapeHtml(f.label) + ' <span class="mono">' + util.escapeHtml(shown) + "</span></span>";
     });
-    if (!tags.length) { return ""; }
     return dataRow("Request metadata", '<span class="tagrow">' + tags.join("") + "</span>");
   }
 
