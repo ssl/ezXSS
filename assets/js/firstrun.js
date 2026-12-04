@@ -125,6 +125,34 @@
       if (busy) { busy.hidden = !on; if (on) busy.style.display = "flex"; }
     }
 
+    function finish() {
+      if (submitLabel) { submitLabel.textContent = "Done - redirecting..."; }
+      text("update-busy-text", "Update complete. Taking you to the panel...");
+      window.location.href = document.documentElement.getAttribute("data-panel") || "/manage";
+    }
+
+    function waitForServer() {
+      setBusy(true, "Still upgrading...");
+      text("update-busy-text", "The connection timed out, but the server is probably still upgrading. " +
+        "Large databases can take a long time. Do not run the update again or restore a backup; " +
+        "this page checks every 10 seconds and continues on its own. " +
+        "If nothing changes for a long time, check the server error log before retrying.");
+
+      function check() {
+        fetch("/api/update", { headers: { "Accept": "application/json" }, cache: "no-store" })
+          .then(function (res) { return res.json(); })
+          .then(function (json) {
+            if (json && json.success && json.data && json.data.needs_update === false) {
+              finish();
+              return;
+            }
+            setTimeout(check, 10000);
+          })
+          .catch(function () { setTimeout(check, 10000); });
+      }
+      setTimeout(check, 10000);
+    }
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       showError("update-error", "");
@@ -147,10 +175,12 @@
             if (body) { try { json = JSON.parse(body); } catch (err) { json = null; } }
 
             if (res.status >= 200 && res.status < 300 && json && json.success) {
-              if (submitLabel) { submitLabel.textContent = "Done - redirecting..."; }
-              var busyText = el("update-busy-text");
-              if (busyText) { busyText.textContent = "Update complete. Taking you to the panel..."; }
-              window.location.href = document.documentElement.getAttribute("data-panel") || "/manage";
+              finish();
+              return;
+            }
+
+            if (res.status >= 500 && !json) {
+              waitForServer();
               return;
             }
 
@@ -163,8 +193,7 @@
           });
         })
         .catch(function () {
-          setBusy(false);
-          showError("update-error", "Could not reach the server. Check your connection and try again.");
+          waitForServer();
         });
     });
   }
