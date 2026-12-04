@@ -99,7 +99,8 @@ class PayloadBuilder
         $maxBody = $maxBodyKb > 0 ? $maxBodyKb * 1024 : 0;
         $content = self::renderData($content, 'maxBody', (string) $maxBody, true);
 
-        $content = self::renderData($content, 'payload', $identifier, false);
+        $url = isset($config['url']) ? (string) $config['url'] : '';
+        $content = self::renderData($content, 'payload', $url !== '' ? $url : $identifier, false);
         $content = self::renderData($content, 'spider', $spider, false);
         $content = self::renderData($content, 'noCollect', implode(',', $noCollect), true);
         $content = self::renderData($content, 'pages', implode(',', $pageTokens), true);

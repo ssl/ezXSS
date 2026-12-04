@@ -800,39 +800,28 @@ class Report extends Model
             $ors[] = '`reports`.`id` IN (' . implode(',', array_values($ids)) . ')';
         }
 
-        $idents = array();
+        // Same resolution as Payload::resolveByIdentifier: domain/path wins over the bare domain.
+        $match = array();
         foreach ((array) (isset($scope['identifiers']) ? $scope['identifiers'] : array()) as $ident) {
-            $idents[(string) $ident] = (string) $ident;
+            $ident = (string) $ident;
+            if ($ident === '' || isset($match[$ident])) {
+                continue;
+            }
+            $like = '//' . QueryBuilder::escapeLike($ident);
+            if (strpos($ident, '/') !== false) {
+                $match[$ident] = "(`reports`.`payload` = ? OR `reports`.`payload` LIKE ? ESCAPE '\\\\' OR `reports`.`payload` LIKE ? ESCAPE '\\\\')";
+                array_push($params, '//' . $ident, $like . '/%', $like . '?%');
+            } else {
+                $match[$ident] = "(`reports`.`payload` LIKE ? ESCAPE '\\\\' AND NOT EXISTS (SELECT 1 FROM `payloads` `p`"
+                    . " WHERE `p`.`identifier` = SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING(`reports`.`payload`, 3), '?', 1), '/', 2)))";
+                $params[] = $like . '/%';
+            }
         }
-        if (!empty($idents)) {
-            // Same resolution as Payload::resolveByIdentifier: domain/path wins over the bare domain.
-            $norm = self::normalizedPayloadSql('`reports`.`payload`');
-            $seg1 = 'SUBSTRING_INDEX(' . $norm . ", '/', 1)";
-            $seg2 = 'SUBSTRING_INDEX(' . $norm . ", '/', 2)";
-            $place = self::placeholders(count($idents));
-            $ors[] = '(' . $seg2 . ' IN (' . $place . ') OR (' . $seg1 . ' IN (' . $place . ')'
-                . ' AND NOT EXISTS (SELECT 1 FROM `payloads` `p` WHERE `p`.`identifier` = ' . $seg2
-                . ' AND ' . $seg2 . ' <> ' . $seg1 . ')))';
-            $params = array_merge($params, array_values($idents), array_values($idents));
+        if (!empty($match)) {
+            $ors[] = '(' . implode(' OR ', $match) . ')';
         }
 
         return empty($ors) ? null : '(' . implode(' OR ', $ors) . ')';
-    }
-
-    /**
-     * SQL twin of PayloadBuilder::normalizeIdentifier for a payload column: lowercase, no scheme or //, no query, no trailing /.
-     *
-     * @param string $column
-     * @return string
-     */
-    public static function normalizedPayloadSql($column)
-    {
-        $p = 'LOWER(TRIM(' . $column . '))';
-        $at = "LOCATE('://', " . $p . ')';
-        $bare = '(CASE WHEN ' . $p . " LIKE '//%' THEN SUBSTRING(" . $p . ', 3)'
-            . ' WHEN ' . $at . ' > 1 AND SUBSTRING(' . $p . ', 1, ' . $at . " - 1) REGEXP '^[a-z][a-z0-9+.-]*$'"
-            . ' THEN SUBSTRING(' . $p . ', ' . $at . ' + 3) ELSE ' . $p . ' END)';
-        return "TRIM(TRAILING '/' FROM SUBSTRING_INDEX(" . $bare . ", '?', 1))";
     }
 
     /**

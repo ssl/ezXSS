@@ -140,7 +140,8 @@ class PayloadController extends Controller
             $vars = $this->vars();
         }
         $identifier = HOST . (URI === '' ? '' : '/' . URI);
-        return $this->buildForIdentifier($identifier, $vars);
+        $url = '//' . (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : HOST) . (isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/');
+        return $this->buildForIdentifier($identifier, $vars, $url);
     }
 
     /**
@@ -148,17 +149,17 @@ class PayloadController extends Controller
      *
      * @param string $identifier
      * @param array $vars
+     * @param string $url
      */
-    public function buildForIdentifier($identifier, array $vars)
+    public function buildForIdentifier($identifier, array $vars, $url = '')
     {
         $row = Payload::resolveByIdentifier($identifier);
-
-        if (!$row) {
-
-            return PayloadBuilder::assemble($this->fallbackConfig($identifier, $vars));
+        $config = $row ? $this->gatherConfig($row, $vars) : $this->fallbackConfig($identifier, $vars);
+        if ($url !== '') {
+            $config['url'] = utf8Clean($url);
         }
 
-        return PayloadBuilder::assemble($this->gatherConfig($row, $vars));
+        return PayloadBuilder::assemble($config);
     }
 
     /**
