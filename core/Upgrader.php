@@ -367,16 +367,14 @@ class Upgrader
             array('dom', 'screenshot', 'localstorage', 'sessionstorage')
         );
         self::renameColumn($db, 'reports', 'user-agent', 'useragent', 'VARCHAR(500) DEFAULT NULL');
-        self::renameColumn($db, 'reports', 'time', 'created_at', 'INT UNSIGNED DEFAULT NULL');
+        self::renameColumn($db, 'reports', 'time', 'created_at', 'INT DEFAULT NULL');
         if (self::columnExists('reports', 'shareid')) {
             $db->exec("ALTER TABLE `reports` DROP COLUMN `shareid`");
         }
         if (!self::columnExists('reports', 'meta')) {
             $db->exec("ALTER TABLE `reports` ADD COLUMN `meta` JSON DEFAULT NULL");
         }
-        $db->exec("ALTER TABLE `reports` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         $db->exec("UPDATE `reports` SET `archive` = 0 WHERE `archive` IS NULL");
-        $db->exec("ALTER TABLE `reports` MODIFY `archive` TINYINT(1) NOT NULL DEFAULT 0");
         self::ensureIndex($db, 'reports', 'idx_reports_created', '`created_at`');
     }
 
@@ -390,7 +388,7 @@ class Upgrader
         if (!self::tableExists('reports_data')) {
             return;
         }
-        self::reshapeDataTable($db, 'reports_data', 'reportid', 'report_id');
+        self::reshapeDataTable($db, 'reports_data', 'reportid', 'report_id', 'idx_reports_data_report');
         if (!self::indexExists('reports_data', 'reportid')) {
             self::ensureIndex($db, 'reports_data', 'idx_reports_data_report', '`report_id`');
         }
@@ -407,7 +405,7 @@ class Upgrader
             return;
         }
         self::renameColumn($db, 'sessions', 'clientid', 'client_id', 'VARCHAR(50) NOT NULL');
-        self::renameColumn($db, 'sessions', 'time', 'created_at', 'INT UNSIGNED DEFAULT NULL');
+        self::renameColumn($db, 'sessions', 'time', 'created_at', 'INT DEFAULT NULL');
         self::renameColumn($db, 'sessions', 'user-agent', 'useragent', 'VARCHAR(500) DEFAULT NULL');
         if (self::columnExists('sessions', 'origin')) {
             $db->exec("ALTER TABLE `sessions` MODIFY `origin` VARCHAR(500) DEFAULT NULL");
@@ -439,9 +437,7 @@ class Upgrader
             }
         }
 
-        $db->exec("ALTER TABLE `sessions` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         $db->exec("UPDATE `sessions` SET `archive` = 0 WHERE `archive` IS NULL");
-        $db->exec("ALTER TABLE `sessions` MODIFY `archive` TINYINT(1) NOT NULL DEFAULT 0");
         self::ensureIndex($db, 'sessions', 'idx_sessions_updated', '`updated_at`');
     }
 
@@ -455,7 +451,7 @@ class Upgrader
         if (!self::tableExists('sessions_data')) {
             return;
         }
-        self::reshapeDataTable($db, 'sessions_data', 'sessionid', 'session_id');
+        self::reshapeDataTable($db, 'sessions_data', 'sessionid', 'session_id', 'idx_sessions_data_session');
         if (!self::indexExists('sessions_data', 'sessionid')) {
             self::ensureIndex($db, 'sessions_data', 'idx_sessions_data_session', '`session_id`');
         }
@@ -564,9 +560,6 @@ class Upgrader
             }
         }
 
-        $db->exec("ALTER TABLE `payloads` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
-        $db->exec("ALTER TABLE `payloads` MODIFY `user_id` INT UNSIGNED NOT NULL DEFAULT 0");
-        $db->exec("ALTER TABLE `payloads` MODIFY `spider` TINYINT(1) NOT NULL DEFAULT 0");
         if (!self::indexExists('payloads', 'uq_payloads_identifier')) {
             self::renameDuplicateIdentifiers($db);
         }
@@ -646,7 +639,6 @@ class Upgrader
                 $db->exec("ALTER TABLE `users` DROP COLUMN `{$col}`");
             }
         }
-        $db->exec("ALTER TABLE `users` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         self::ensureUniqueIndex($db, 'users', 'uq_users_username', '`username`');
     }
 
@@ -659,12 +651,10 @@ class Upgrader
         if (!self::tableExists('logs')) {
             return;
         }
-        self::renameColumn($db, 'logs', 'time', 'created_at', 'INT UNSIGNED NOT NULL');
+        self::renameColumn($db, 'logs', 'time', 'created_at', 'INT NOT NULL');
         if (!self::columnExists('logs', 'type')) {
             $db->exec("ALTER TABLE `logs` ADD COLUMN `type` VARCHAR(32) NOT NULL DEFAULT ''");
         }
-        $db->exec("ALTER TABLE `logs` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
-        $db->exec("ALTER TABLE `logs` MODIFY `user_id` INT UNSIGNED NOT NULL DEFAULT 0");
         $db->exec("ALTER TABLE `logs` MODIFY `ip` VARCHAR(100) NOT NULL DEFAULT ''");
         self::ensureIndex($db, 'logs', 'idx_logs_type', '`type`');
     }
@@ -699,7 +689,6 @@ class Upgrader
         if (self::columnExists('console', 'executed')) {
             $db->exec("ALTER TABLE `console` MODIFY `executed` TINYINT(1) NOT NULL DEFAULT 0");
         }
-        $db->exec("ALTER TABLE `console` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         self::ensureIndex($db, 'console', 'idx_console_client', '`client_id`');
     }
 
@@ -716,7 +705,6 @@ class Upgrader
         if (self::columnExists('extensions', 'enabled')) {
             $db->exec("ALTER TABLE `extensions` MODIFY `enabled` TINYINT(1) NOT NULL DEFAULT 1");
         }
-        $db->exec("ALTER TABLE `extensions` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         self::ensureIndex($db, 'extensions', 'idx_extensions_source', '`source`');
         self::ensureIndex($db, 'extensions', 'idx_extensions_enabled', '`enabled`');
     }
@@ -741,7 +729,6 @@ class Upgrader
         if (self::columnExists('settings', 'setting')) {
             $db->exec("ALTER TABLE `settings` MODIFY `setting` VARCHAR(191) NOT NULL");
         }
-        $db->exec("ALTER TABLE `settings` MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT");
         self::ensureUniqueIndex($db, 'settings', 'uq_settings_setting', '`setting`');
     }
 
@@ -790,6 +777,7 @@ class Upgrader
                 'nullable' => $r['IS_NULLABLE'] === 'YES',
                 'default'  => $r['COLUMN_DEFAULT'],
                 'type'     => strtolower($r['COLUMN_TYPE']),
+                'extra'    => strtolower($r['EXTRA']),
                 'collation' => $r['COLLATION_NAME'],
             );
         }
@@ -1074,6 +1062,9 @@ class Upgrader
                 if ($h['nullable'] && !$w['nullable']) {
                     $db->exec("UPDATE `{$table}` SET `{$column}` = " . self::fillValue($db, $w) . " WHERE `{$column}` IS NULL");
                 }
+                if (self::intFits($h, $w)) {
+                    continue;
+                }
                 $text = "`{$column}`";
                 if ($h['collation'] === null && $w['collation'] !== null) {
                     // Binary left over from the pre-4.0 relabel: scrub invalid UTF-8 so the MODIFY cannot fail.
@@ -1084,6 +1075,17 @@ class Upgrader
                     $db->exec("UPDATE `{$table}` SET `{$column}` = LEFT({$text}, {$len[1]}) WHERE CHAR_LENGTH({$text}) > {$len[1]}");
                 }
                 $specs[] = "MODIFY COLUMN `{$column}` {$sqlDef}";
+            }
+            foreach ($want['indexes'] as $name => $sig) {
+                $old = isset($have['indexes'][$name]) ? false : array_search($sig, $have['indexes'], true);
+                if ($old !== false && !isset($want['indexes'][$old])) {
+                    try {
+                        $db->exec("ALTER TABLE `{$table}` RENAME INDEX `{$old}` TO `{$name}`");
+                        unset($have['indexes'][$old]);
+                        $have['indexes'][$name] = $sig;
+                    } catch (Throwable $e) {
+                    }
+                }
             }
             foreach ($have['indexes'] as $name => $sig) {
                 if (!isset($want['indexes'][$name]) || $want['indexes'][$name] !== $sig) {
@@ -1099,6 +1101,30 @@ class Upgrader
                 $db->exec("ALTER TABLE `{$table}` " . implode(', ', $specs));
             }
         }
+    }
+
+    /**
+     * Whether a live integer column already holds every value of the wanted one, so the upgrade leaves its type alone.
+     *
+     * @param array $have
+     * @param array $want
+     * @return bool
+     */
+    private static function intFits(array $have, array $want)
+    {
+        $bytes = array('tinyint' => 1, 'smallint' => 2, 'mediumint' => 3, 'int' => 4, 'bigint' => 8);
+        if (!preg_match('/^(tinyint|smallint|mediumint|int|bigint)\b/', $have['type'], $h)
+            || !preg_match('/^(tinyint|smallint|mediumint|int|bigint)\b/', $want['type'], $w)
+            || $bytes[$h[1]] < $bytes[$w[1]]
+            || $have['extra'] !== $want['extra']) {
+            return false;
+        }
+        $hd = ($have['default'] === null || $have['default'] === 'NULL') ? null : trim($have['default'], "'");
+        $wd = ($want['default'] === null || $want['default'] === 'NULL') ? null : trim($want['default'], "'");
+        if ($hd !== $wd) {
+            return false;
+        }
+        return !$have['nullable'] || $want['nullable'] || $wd !== null;
     }
 
     /**
@@ -1159,30 +1185,44 @@ class Upgrader
     }
 
     /**
-     * Give a blob data table its 5.0 id columns and the schema.sql collation in one ALTER, so the table is rebuilt once.
+     * Give a blob data table its 5.0 column/index names and the schema.sql collation.
      *
      * @param object $db
      * @param string $table
      * @param string $old
      * @param string $new
+     * @param string $index
      */
-    private static function reshapeDataTable($db, $table, $old, $new)
+    private static function reshapeDataTable($db, $table, $old, $new, $index)
     {
-        $specs = array();
         if (self::columnExists($table, $old) && !self::columnExists($table, $new)) {
-            $specs[] = "CHANGE `{$old}` `{$new}` INT UNSIGNED NOT NULL";
+            $db->exec("ALTER TABLE `{$table}` CHANGE `{$old}` `{$new}` INT NOT NULL");
         }
-        $specs[] = "MODIFY `id` INT UNSIGNED NOT NULL AUTO_INCREMENT";
+
+        if (self::indexExists($table, $old) && !self::indexExists($table, $index)) {
+            try {
+                $db->exec("ALTER TABLE `{$table}` RENAME INDEX `{$old}` TO `{$index}`");
+            } catch (Throwable $e) {
+            }
+        }
 
         $schema = self::schemaTables();
         $have = (string) self::tableCollation($table);
-        if (isset($schema[$table]) && preg_match('/COLLATE=(\w+)/', $schema[$table]['options'], $m)) {
-            $charset = strstr($m[1], '_', true);
-            if ($have !== $m[1] && strpos($have, $charset . '_') === 0) {
-                $specs[] = "CONVERT TO CHARACTER SET {$charset} COLLATE {$m[1]}";
+        if (!isset($schema[$table]) || !preg_match('/COLLATE=(\w+)/', $schema[$table]['options'], $m)) {
+            return;
+        }
+        $charset = strstr($m[1], '_', true);
+        if ($have === $m[1] || strpos($have, $charset . '_') !== 0) {
+            return;
+        }
+        $db->exec("ALTER TABLE `{$table}` DEFAULT CHARSET={$charset} COLLATE={$m[1]}");
+        $shape = self::liveShape($table);
+        foreach ($schema[$table]['columns'] as $column => $sqlDef) {
+            if (isset($shape['columns'][$column]) && $shape['columns'][$column]['collation'] !== null
+                && $shape['columns'][$column]['collation'] !== $m[1]) {
+                $db->exec("ALTER TABLE `{$table}` MODIFY `{$column}` {$sqlDef}");
             }
         }
-        $db->exec("ALTER TABLE `{$table}` " . implode(', ', $specs));
     }
 
     /**
