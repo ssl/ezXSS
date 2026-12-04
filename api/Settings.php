@@ -349,7 +349,7 @@ class SettingsController extends Controller
     private function availableThemes()
     {
         $order = array('classic', 'light', 'carbon', 'ocean');
-        $present = array('carbon' => true);
+        $present = array('classic' => true);
         $cssFile = FRAMEWORK_ROOT . '/assets/app.css';
         if (is_file($cssFile)) {
             $css = (string) file_get_contents($cssFile);
@@ -366,7 +366,7 @@ class SettingsController extends Controller
         foreach (array_keys($present) as $t) {
             if (!in_array($t, $out, true)) { $out[] = $t; }
         }
-        return !empty($out) ? $out : array('classic', 'carbon');
+        return !empty($out) ? $out : array('classic');
     }
 
     /**

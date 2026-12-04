@@ -6,7 +6,7 @@
 @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/assets/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
 
 :root,
-[data-theme="carbon"] {
+[data-theme="classic"] {
   --font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-sans:    "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono:    "IBM Plex Mono", ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Consolas, monospace;
@@ -51,42 +51,47 @@
   --dur-slow: 260ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --color-paper:     oklch(0.225 0.045 280);
-  --color-surface:   oklch(0.288 0.070 279);
-  --color-surface-2: oklch(0.330 0.078 279);
-  --color-surface-3: oklch(0.365 0.088 279);
-  --color-overlay:   oklch(0.14 0.040 280 / 0.68);
   --color-domview-bg: #ffffff;
-  --color-border:        oklch(0.40 0.055 280);
-  --color-border-soft:   oklch(0.34 0.050 280);
-  --color-border-strong: oklch(0.47 0.060 280);
-  --color-text:      oklch(0.971 0.008 279);
-  --color-text-soft: oklch(0.82 0.022 281);
-  --color-text-mute: oklch(0.675 0.040 282);
-  --color-text-faint:oklch(0.64 0.042 282);
-  --color-text-on-accent: oklch(0.99 0.004 20);
-  --color-chip:     oklch(0.345 0.085 279);
-  --color-chip-ink: var(--color-text);
-  --color-accent:       oklch(0.635 0.225 14);
-  --color-accent-hover: oklch(0.690 0.205 14);
-  --color-accent-press: oklch(0.585 0.225 14);
-  --color-accent-weak:  oklch(0.40 0.11 15);
-  --color-accent-ring:  oklch(0.70 0.19 14 / 0.55);
-  --color-success:      oklch(0.779 0.166 157);
-  --color-success-weak: oklch(0.40 0.09 157);
-  --color-warning:      oklch(0.80 0.158 72);
-  --color-warning-weak: oklch(0.42 0.09 72);
-  --color-danger:       oklch(0.74 0.16 25);
-  --color-danger-ink:   oklch(0.22 0.05 25);
-  --color-info:         oklch(0.72 0.127 240);
-  --hue-violet:  oklch(0.700 0.170 285);
-  --color-focus: oklch(0.80 0.14 232);
-  --color-console-bg:  oklch(0.17 0.035 280);
-  --color-console-ink: oklch(0.82 0.022 281);
-  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.28);
-  --shadow-md: 0 10px 30px oklch(0 0 0 / 0.34);
-  --shadow-lg: 0 22px 60px oklch(0 0 0 / 0.48);
-  --shadow-pop: 0 14px 40px oklch(0 0 0 / 0.52);
+  --color-paper:     #23284b;
+  --color-surface:   #2b3157;
+  --color-surface-2: #343a60;
+  --color-surface-3: #3f4772;
+  --color-overlay:   rgba(17, 20, 42, 0.62);
+  --color-border:        #4a5080;
+  --color-border-soft:   #363c63;
+  --color-border-strong: #5b6391;
+  --color-text:       #ffffff;
+  --color-text-soft:  #c4c8e0;
+  --color-text-mute:  #8a90c0;
+  --color-text-faint: #7e85b5;
+  --color-text-on-accent: #ffffff;
+  --color-chip:     #343a60;
+  --color-chip-ink: #ffffff;
+  --color-accent:       #3d7fd6;
+  --color-accent-hover: #5591e0;
+  --color-accent-press: #2f6bb5;
+  --color-accent-weak:  #16233f;
+  --color-accent-ring:  rgba(61, 127, 214, 0.40);
+
+  --color-success:      #31b131;
+  --color-success-weak: #163a19;
+  --color-warning:      #d9892b;
+  --color-warning-weak: #3a2c14;
+  --color-danger:       #f98f87;
+  --color-danger-ink:   #2a0f12;
+  --color-info:         #4aa3e0;
+  --hue-violet:  #8a6ad3;
+
+  --color-focus: #3d7fd6;
+
+  --color-console-bg:  #1b2040;
+  --color-console-ink: #c4c8e0;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.26);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 4px 15px rgba(0, 0, 0, 0.30);
+
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -135,47 +140,42 @@
 
   color-scheme: light;
 }
-[data-theme="classic"] {
-  --color-paper:     #23284b;
-  --color-surface:   #2b3157;
-  --color-surface-2: #343a60;
-  --color-surface-3: #3f4772;
-  --color-overlay:   rgba(17, 20, 42, 0.62);
-  --color-border:        #4a5080;
-  --color-border-soft:   #363c63;
-  --color-border-strong: #5b6391;
-  --color-text:       #ffffff;
-  --color-text-soft:  #c4c8e0;
-  --color-text-mute:  #8a90c0;
-  --color-text-faint: #7e85b5;
-  --color-text-on-accent: #ffffff;
-  --color-chip:     #343a60;
-  --color-chip-ink: #ffffff;
-  --color-accent:       #3d7fd6;
-  --color-accent-hover: #5591e0;
-  --color-accent-press: #2f6bb5;
-  --color-accent-weak:  #16233f;
-  --color-accent-ring:  rgba(61, 127, 214, 0.40);
-
-  --color-success:      #31b131;
-  --color-success-weak: #163a19;
-  --color-warning:      #d9892b;
-  --color-warning-weak: #3a2c14;
-  --color-danger:       #f98f87;
-  --color-danger-ink:   #2a0f12;
-  --color-info:         #4aa3e0;
-  --hue-violet:  #8a6ad3;
-
-  --color-focus: #3d7fd6;
-
-  --color-console-bg:  #1b2040;
-  --color-console-ink: #c4c8e0;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
-  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.26);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-pop: 0 4px 15px rgba(0, 0, 0, 0.30);
-
+[data-theme="carbon"] {
+  --color-paper:     oklch(0.225 0.045 280);
+  --color-surface:   oklch(0.288 0.070 279);
+  --color-surface-2: oklch(0.330 0.078 279);
+  --color-surface-3: oklch(0.365 0.088 279);
+  --color-overlay:   oklch(0.14 0.040 280 / 0.68);
+  --color-border:        oklch(0.40 0.055 280);
+  --color-border-soft:   oklch(0.34 0.050 280);
+  --color-border-strong: oklch(0.47 0.060 280);
+  --color-text:      oklch(0.971 0.008 279);
+  --color-text-soft: oklch(0.82 0.022 281);
+  --color-text-mute: oklch(0.675 0.040 282);
+  --color-text-faint:oklch(0.64 0.042 282);
+  --color-text-on-accent: oklch(0.99 0.004 20);
+  --color-chip:     oklch(0.345 0.085 279);
+  --color-chip-ink: var(--color-text);
+  --color-accent:       oklch(0.635 0.225 14);
+  --color-accent-hover: oklch(0.690 0.205 14);
+  --color-accent-press: oklch(0.585 0.225 14);
+  --color-accent-weak:  oklch(0.40 0.11 15);
+  --color-accent-ring:  oklch(0.70 0.19 14 / 0.55);
+  --color-success:      oklch(0.779 0.166 157);
+  --color-success-weak: oklch(0.40 0.09 157);
+  --color-warning:      oklch(0.80 0.158 72);
+  --color-warning-weak: oklch(0.42 0.09 72);
+  --color-danger:       oklch(0.74 0.16 25);
+  --color-danger-ink:   oklch(0.22 0.05 25);
+  --color-info:         oklch(0.72 0.127 240);
+  --hue-violet:  oklch(0.700 0.170 285);
+  --color-focus: oklch(0.80 0.14 232);
+  --color-console-bg:  oklch(0.17 0.035 280);
+  --color-console-ink: oklch(0.82 0.022 281);
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.28);
+  --shadow-md: 0 10px 30px oklch(0 0 0 / 0.34);
+  --shadow-lg: 0 22px 60px oklch(0 0 0 / 0.48);
+  --shadow-pop: 0 14px 40px oklch(0 0 0 / 0.52);
   color-scheme: dark;
 }
 [data-theme="ocean"] {

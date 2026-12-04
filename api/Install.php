@@ -186,13 +186,32 @@ class InstallController extends Controller
         }
     }
 
+    /**
+     * The username rule shared by validation and the signup form; extensions may replace it via auth.username_rule.
+     *
+     * @return array
+     */
+    public static function usernameRule()
+    {
+        $default = array(
+            'label'   => 'Username',
+            'type'    => 'text',
+            'hint'    => '2-60 characters, letters and numbers only.',
+            'pattern' => '^[A-Za-z0-9]+$',
+            'message' => 'Invalid characters in the username. Use a-Z0-9',
+        );
+        $rule = Hook::filter('auth.username_rule', $default);
+        return is_array($rule) ? array_merge($default, $rule) : $default;
+    }
+
     public static function validateUsername($username)
     {
         if ($username === '') {
             throw new Exception('Username is required');
         }
-        if (preg_match('/[^A-Za-z0-9]/', $username)) {
-            throw new Exception('Invalid characters in the username. Use a-Z0-9');
+        $rule = self::usernameRule();
+        if (!preg_match('/' . str_replace('/', '\\/', (string) $rule['pattern']) . '/u', $username)) {
+            throw new Exception((string) $rule['message']);
         }
         if (strlen($username) < 2 || strlen($username) > 60) {
             throw new Exception('Username needs to be between 2-60 long');

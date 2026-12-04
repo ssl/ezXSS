@@ -42,7 +42,7 @@ window.EZ = window.EZ || {};
   function renderTheme() {
     var box = el("acc-theme");
     if (!box) { return; }
-    var themes = (EZ.ui && EZ.ui.themes) || ["carbon"];
+    var themes = (EZ.ui && EZ.ui.themes) || ["classic"];
     var cur = EZ.ui.currentTheme();
     box.innerHTML = themes.map(function (t) {
       return '<button type="button" data-acc-theme="' + util.escapeHtml(t) + '" aria-pressed="' +

@@ -309,10 +309,18 @@ class PublicRouter
         $codeRequired = false;
         try { $codeRequired = ((string) Setting::get('signup_mode', 'public') === 'code'); } catch (Throwable $e) {}
 
+        $rule = InstallController::usernameRule();
         $html = View::page('register', array(
             'title'   => 'Sign up &middot; ezXSS 5.0',
             'scripts' => array('register.js'),
-            'tokens'  => array('{{codeFieldHidden}}' => $codeRequired ? '' : 'hidden'),
+            'tokens'  => array(
+                '{{codeFieldHidden}}' => $codeRequired ? '' : 'hidden',
+                '{{usernameLabel}}'   => e($rule['label']),
+                '{{usernameType}}'    => $rule['type'] === 'email' ? 'email' : 'text',
+                '{{usernameHint}}'    => e($rule['hint']),
+                '{{usernamePattern}}' => e($rule['pattern']),
+                '{{usernameMessage}}' => e($rule['message']),
+            ),
         ));
         if ($html === null) {
             http_response_code(404);

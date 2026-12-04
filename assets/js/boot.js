@@ -17,7 +17,7 @@
   var stored = null;
   try { stored = localStorage.getItem("ezxss_theme"); } catch (e) {}
 
-  if (token && stored !== null) {
+  if (token && stored !== null && !root.hasAttribute("data-theme-fixed")) {
     apply(stored);
   }
 

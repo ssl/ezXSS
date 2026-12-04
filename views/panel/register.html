@@ -11,9 +11,9 @@
       <p class="auth__sub">Sign up for access to this ezXSS instance.</p>
       <form id="register-form" novalidate>
         <div class="auth__field">
-          <label class="field-label" for="username">Username</label>
-          <input class="input" id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
-          <p class="field-hint">2&ndash;25 characters, letters and numbers only.</p>
+          <label class="field-label" for="username">{{usernameLabel}}</label>
+          <input class="input" id="username" name="username" type="{{usernameType}}" autocomplete="username" autocapitalize="none" spellcheck="false" data-pattern="{{usernamePattern}}" data-message="{{usernameMessage}}">
+          <p class="field-hint">{{usernameHint}}</p>
         </div>
         <div class="auth__field">
           <label class="field-label" for="password">Password</label>

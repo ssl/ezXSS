@@ -69,7 +69,7 @@ window.EZ = window.EZ || {};
       return '<option value="' + k + '"' + (String(s.filter) === k ? " selected" : "") + ">" + util.escapeHtml(FILTERS[k]) + "</option>";
     }).join("");
 
-    var themeList = (themes && themes.length) ? themes : ["carbon"];
+    var themeList = (themes && themes.length) ? themes : ["classic"];
     var themeBtns = themeList.map(function (t) {
       var label = EZ.ui.themeLabel(t);
       return '<button type="button" data-set-theme="' + util.escapeHtml(t) + '">' + util.escapeHtml(label) + "</button>";

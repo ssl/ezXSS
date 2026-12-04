@@ -28,7 +28,7 @@ class View
 
         $partials = self::dir() . '/partials';
         $panelAttr = isset($opts['panel']) && !$opts['panel'] ? '' : ' data-panel="/' . Config::panelPath() . '"';
-        $htmlAttr = self::themeAttr() . $panelAttr;
+        $htmlAttr = self::themeAttr(isset($opts['theme']) ? (string) $opts['theme'] : '') . $panelAttr;
         $head = str_replace(
             array('{{title}}', '{{scripts}}', '{{htmlattr}}'),
             array($title, self::scriptTags($scripts), $htmlAttr),
@@ -49,12 +49,16 @@ class View
     }
 
     /**
-     * The instance default theme as an <html> attribute, baked in server-side.
+     * The theme as an <html> attribute: a forced one, else the instance default, baked in server-side.
      *
+     * @param string $forced
      * @return string
      */
-    private static function themeAttr()
+    private static function themeAttr($forced = '')
     {
+        if ($forced !== '') {
+            return ' data-theme="' . preg_replace('/[^a-z0-9]/', '', strtolower($forced)) . '" data-theme-fixed';
+        }
         $theme = 'classic';
         try {
             $t = strtolower(preg_replace('/[^a-z0-9]/', '', (string) Setting::get('theme', 'classic')));

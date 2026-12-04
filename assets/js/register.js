@@ -11,7 +11,14 @@
   }
 
   function validUsername(u) {
-    return /^[A-Za-z0-9]{2,60}$/.test(u);
+    var input = el("username");
+    var pattern = (input && input.getAttribute("data-pattern")) || "^[A-Za-z0-9]+$";
+    try {
+      if (!new RegExp(pattern).test(u)) { return false; }
+    } catch (err) {
+      return false;
+    }
+    return u.length >= 2 && u.length <= 60;
   }
   function validPassword(p) {
     return (p || "").length >= 12;
@@ -31,7 +38,8 @@
       var code = ((el("code") || {}).value || "").trim();
 
       if (!validUsername(u)) {
-        showError("Username must be 2-60 characters, letters and numbers only.");
+        var input = el("username");
+        showError((input && input.getAttribute("data-message")) || "Username must be 2-60 characters, letters and numbers only.");
         return;
       }
       if (!validPassword(p)) {

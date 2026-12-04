@@ -238,7 +238,7 @@ class AppState
         );
         $title = isset($titles[$name]) ? $titles[$name] : 'ezXSS 5.0';
 
-        $html = View::page($name, array('title' => $title, 'scripts' => array('firstrun.js')));
+        $html = View::page($name, array('title' => $title, 'scripts' => array('firstrun.js'), 'theme' => 'light'));
         if ($html === null) {
             if (!headers_sent()) {
                 http_response_code(500);
