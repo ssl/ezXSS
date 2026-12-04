@@ -80,6 +80,7 @@ window.EZ = window.EZ || {};
   function onReady() {
     try { applyGates(); } catch (e) {}
     try { applyIdentity(); } catch (e) {}
+    try { EZ.events.emit("ready", EZ.state.user); } catch (e) {}
     try { EZ.router.start(); } catch (e) {}
     showApp();
     try { applyThemeResolved(); } catch (e) {}

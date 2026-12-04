@@ -252,6 +252,7 @@ class PayloadsController extends Controller
         $identifier = strtolower(trim($raw));
 
         $this->validateIdentifier($identifier);
+        Hook::fire('payload.validate', $identifier, Auth::user());
 
         $ownerId = $this->resolveOwner($body);
 
@@ -649,6 +650,7 @@ class PayloadsController extends Controller
          */
     private function applyCollect($payloadId, $requested)
     {
+        $requested = Hook::filter('payload.collect', $requested, Auth::user());
         $changes = array();
         foreach (Payload::COLLECT_OPTIONS as $opt) {
             $wants = !empty($requested[$opt]);

@@ -72,6 +72,10 @@ class ErrorHandler
         $resolved = self::resolve($e->getMessage(), $knownStatus);
         $status = $resolved[0];
         $message = $resolved[1];
+        try {
+            $message = (string) Hook::filter('error.message', $message, $status);
+        } catch (Throwable $hookError) {
+        }
 
         if (!headers_sent()) {
             http_response_code($status);

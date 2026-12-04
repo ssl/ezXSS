@@ -73,8 +73,14 @@ window.EZ = window.EZ || {};
     return EZ.config.managePrefix + (segs.length ? "/" + segs.join("/") : "");
   }
 
+  var guards = [];
+
   function resolve() {
     var m = match(pathSegments());
+    for (var g = 0; g < guards.length; g++) {
+      var to = guards[g](m.screen, m.params);
+      if (to && to !== m.screen) { return go(buildPath(to, {})); }
+    }
     var def = EZ.screens[m.screen] || null;
 
     if (current && current.def && current.def.unmount && current.screen !== m.screen) {
@@ -119,6 +125,7 @@ window.EZ = window.EZ || {};
   }
 
   EZ.router = {
+    guard: function (fn) { guards.push(fn); },
     register: function (name, def) { EZ.screens[name] = def; },
     addRoute: function (segs, screen, pathFn) {
       ROUTES.push({ segs: segs, screen: screen });

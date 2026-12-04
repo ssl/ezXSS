@@ -155,6 +155,7 @@ class PayloadController extends Controller
     {
         $row = Payload::resolveByIdentifier($identifier);
         $config = $row ? $this->gatherConfig($row, $vars) : $this->fallbackConfig($identifier, $vars);
+        $config = Hook::filter('payload.config', $config, $row);
         if ($url !== '') {
             $config['url'] = utf8Clean($url);
         }

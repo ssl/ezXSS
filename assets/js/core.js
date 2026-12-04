@@ -15,6 +15,16 @@ window.EZ = window.EZ || {};
     booted: false
   };
 
+  var listeners = {};
+  EZ.events = {
+    on: function (name, fn) { (listeners[name] = listeners[name] || []).push(fn); },
+    emit: function (name, data) {
+      (listeners[name] || []).slice().forEach(function (fn) {
+        try { fn(data); } catch (e) { console.error("[events] " + name + " listener failed:", e); }
+      });
+    }
+  };
+
   EZ.dom = {
     byId: function (id) { return document.getElementById(id); },
     qs: function (sel, ctx) { return (ctx || document).querySelector(sel); },

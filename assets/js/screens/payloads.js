@@ -245,6 +245,8 @@ window.EZ = window.EZ || {};
     dom.on(el("pl-create-submit"), "click", createPayload);
     dom.on(el("pl-new"), "keydown", function (e) { if (e.key === "Enter") { createPayload(); } });
 
+    EZ.events.emit("payload:create-modal", { body: body, input: el("pl-new"), submit: el("pl-create-submit"), admin: isAdmin() });
+
     EZ.ui.openModal("payload-modal");
     var input = el("pl-new");
     if (input) { input.focus(); }

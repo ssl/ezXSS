@@ -322,6 +322,7 @@ class AlertsController extends Controller
      */
     private function validateAndStore($userId, array $body)
     {
+        Hook::fire('alerts.save', $userId, $body);
 
         if (isset($body['mail']) && is_array($body['mail'])) {
             $m = $body['mail'];
