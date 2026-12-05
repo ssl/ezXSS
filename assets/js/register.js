@@ -67,8 +67,9 @@
           if (text) { try { json = JSON.parse(text); } catch (err) { json = null; } }
 
           if (res.status === 201 && json && json.success) {
-            window.location.href = document.documentElement.getAttribute("data-panel") || "/manage";
-            return;
+            return signInAfterRegister(u, p).then(function () {
+              window.location.href = document.documentElement.getAttribute("data-panel") || "/manage";
+            });
           }
 
           var msg = (json && json.error) ? json.error : ("Sign up failed (" + res.status + ").");
@@ -80,6 +81,24 @@
         if (btn) { btn.disabled = false; }
       });
     });
+  }
+
+  var TOKEN_KEY = "ezxss_token";
+
+  function signInAfterRegister(username, password) {
+    return fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ username: username, password: password })
+    }).then(function (res) {
+      return res.text().then(function (text) {
+        var json = null;
+        if (text) { try { json = JSON.parse(text); } catch (err) { json = null; } }
+        if (res.ok && json && json.success && json.data && json.data.token) {
+          try { sessionStorage.setItem(TOKEN_KEY, json.data.token); } catch (err) { }
+        }
+      });
+    })["catch"](function () { });
   }
 
   function initCodeField() {
