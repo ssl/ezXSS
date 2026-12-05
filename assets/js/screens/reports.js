@@ -676,8 +676,8 @@ window.EZ = window.EZ || {};
     rows += domRow(rep);
     rows += cspRows(rep);
     rows += secFetchRow(rep);
-    rows += infoRow("Captured", "r-captured", util.escapeHtml(fmtDateTime(rep.created_at)), { suffix: util.escapeHtml(EZ.format.fmtAgo(rep.created_at)) });
     rows += renderData(rep.extra);
+    rows += infoRow("Captured", "r-captured", util.escapeHtml(fmtDateTime(rep.created_at)), { suffix: util.escapeHtml(EZ.format.fmtAgo(rep.created_at)) });
 
     var card =
       '<div class="card">' +

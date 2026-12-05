@@ -214,10 +214,10 @@
     if (present.csp && report.csp && report.csp !== "Not collected") {
       rows += dataBlock("Content-Security-Policy", report.csp);
     }
+    if (present.extra) { rows += renderData(report.extra); }
     if (present.created_at) {
       rows += infoRow("Captured", esc(fmtDateTime(report.created_at)), { suffix: esc(fmtAgo(report.created_at)) });
     }
-    if (present.extra) { rows += renderData(report.extra); }
 
     if (rows === "") {
       rows = '<p class="field-hint">This share exposes no fields.</p>';
