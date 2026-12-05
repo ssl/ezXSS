@@ -25,7 +25,7 @@
         { "m": "POST", "p": "/api/auth/login", "a": "None", "params": "{ username, password, code? }", "d": "Verify credentials. Returns a session token, or { twofa_required, challenge, expires_in } when 2FA is on and no code was supplied. Rate-limited per IP and per username." },
         { "m": "POST", "p": "/api/auth/twofa", "a": "None (challenge)", "params": "{ challenge, code }", "d": "Complete a pending 2FA login challenge and receive the session token. Rate-limited per challenge and per IP." },
         { "m": "POST", "p": "/api/auth/logout", "a": "Bearer", "params": "-", "d": "Revoke the current bearer token." },
-        { "m": "POST", "p": "/api/auth/enable2fa", "a": "Bearer", "params": "step 1: -  ·  step 2: { secret, code, password }", "d": "Two-step TOTP enable. Step 1 (no body) returns { secret, otpauth_uri }; step 2 requires the current account password plus a code matching that secret, then persists it." },
+        { "m": "POST", "p": "/api/auth/enable2fa", "a": "Bearer", "params": "step 1: -  ·  step 2: { secret, code }", "d": "Two-step TOTP enable. Step 1 (no body) returns { secret, otpauth_uri }; step 2 requires a code matching that secret, then persists it." },
         { "m": "POST", "p": "/api/auth/disable2fa", "a": "Bearer", "params": "{ code }", "d": "Disable 2FA. Requires a valid current TOTP code (422 if missing or wrong); rate-limited per user." }
       ]
     },
@@ -73,7 +73,7 @@
       "title": "Payloads",
       "note": "Access = ownership or a user_access grant; admins see all. Create needs payload.create; advanced behaviours apply only when the global switch and the owner's behaviour capability both allow them (enforced server-side).",
       "rows": [
-        { "m": "GET", "p": "/api/payloads", "a": "Bearer", "params": "-", "d": "List payloads the user owns or has shared access to (admins: all)." },
+        { "m": "GET", "p": "/api/payloads", "a": "Bearer", "params": "query: page, per_page, user, q", "d": "List payloads the user owns or has shared access to (admins: all). q filters by identifier (substring match). Pagination in meta." },
         { "m": "POST", "p": "/api/payloads", "a": "Cap: payload.create", "params": "{ payload | identifier, user? }", "d": "Create a payload owned by the caller - or, with payload.viewall, by the user named in 'user' (201). Validates the domain/identifier (no scheme, no trailing slash)." },
         { "m": "GET", "p": "/api/payloads/get/{id}", "a": "View access", "params": "path: id", "d": "Full assembled config for one payload." },
         { "m": "POST", "p": "/api/payloads/update/{id}", "a": "Edit access", "params": "{ collect?, customjs?, customjs2?, extensions?, persistent?, spider?, beacon? }", "d": "Update editable config. collect toggles honour the global collect_* switches; persistent/spider/beacon are rejected (422) when globally disabled." },

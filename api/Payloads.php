@@ -150,6 +150,7 @@ class PayloadsController extends Controller
     public function doList()
     {
         $all = queryParam('all', null) !== null;
+        $search = trim((string) queryParam('q', ''));
 
         if (Auth::can('payload.viewall')) {
 
@@ -175,6 +176,11 @@ class PayloadsController extends Controller
                 $countQuery->where('user_id', $userId);
                 $rowsQuery->where('user_id', $userId);
             }
+            if ($search !== '') {
+                $like = '%' . QueryBuilder::escapeLike($search) . '%';
+                $countQuery->where('identifier', 'LIKE', $like);
+                $rowsQuery->where('identifier', 'LIKE', $like);
+            }
 
             $total = (int) $countQuery->count();
             $rows = $rowsQuery->orderBy('id', 'ASC')->limit($perPage, $offset)->get();
@@ -190,6 +196,11 @@ class PayloadsController extends Controller
         usort($scoped, function ($a, $b) {
             return (int) $a['id'] - (int) $b['id'];
         });
+        if ($search !== '') {
+            $scoped = array_values(array_filter($scoped, function ($row) use ($search) {
+                return stripos((string) $row['identifier'], $search) !== false;
+            }));
+        }
         $total = count($scoped);
 
         if ($all) {

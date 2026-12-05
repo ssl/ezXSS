@@ -92,11 +92,8 @@ window.EZ = window.EZ || {};
           '<p class="field-hint"><b>1.</b> Scan the QR with your app, or use the secret below.</p>' +
           '<div class="field" style="margin-top:var(--space-sm)"><label class="field-label">Secret</label>' +
             '<div class="copyfield"><input class="input mono" id="acc-2fa-secret" readonly value="">' + EZ.ui.copyBtn("#acc-2fa-secret") + "</div></div>" +
-          '<p class="field-hint" style="margin-top:var(--space-md)"><b>2.</b> Confirm your account password and the 6-digit code:</p>' +
-          '<div class="field" style="margin-top:var(--space-xs);max-width:320px">' +
-            '<input class="input" id="acc-2fa-password" type="password" autocomplete="current-password" placeholder="Current password">' +
-          '</div>' +
-          '<div class="inputrow" style="margin-top:var(--space-sm);max-width:320px">' +
+          '<p class="field-hint" style="margin-top:var(--space-md)"><b>2.</b> Enter the 6-digit code:</p>' +
+          '<div class="inputrow" style="margin-top:var(--space-xs);max-width:320px">' +
             '<input class="input mono" id="acc-2fa-confirm" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">' +
             '<button class="btn btn--primary" id="acc-2fa-confirm-btn" type="button">Confirm &amp; enable</button>' +
           '</div>' +
@@ -206,11 +203,9 @@ window.EZ = window.EZ || {};
     dom.on(el("acc-2fa-confirm-btn"), "click", function () {
       var secret = (el("acc-2fa-secret") || {}).value || "";
       var code = (el("acc-2fa-confirm") || {}).value || "";
-      var password = (el("acc-2fa-password") || {}).value || "";
-      if (!password) { msg("acc-2fa-enable-msg", "Enter your current account password.", true); return; }
       if (!code) { msg("acc-2fa-enable-msg", "Enter the 6-digit code.", true); return; }
       msg("acc-2fa-enable-msg", "");
-      EZ.api.post("/auth/enable2fa", { secret: secret, code: code, password: password }, { noGlobalError: true })
+      EZ.api.post("/auth/enable2fa", { secret: secret, code: code }, { noGlobalError: true })
         .then(function () {
           EZ.ui.toast("Two-factor authentication enabled.", "success");
           refreshState(true);

@@ -82,12 +82,6 @@ class AuthController extends Controller
             ));
         }
 
-        $password = isset($body['password']) ? (string) $body['password'] : '';
-        $hash = isset($user['password']) ? (string) $user['password'] : '';
-        if ($password === '' || !password_verify($password, $hash)) {
-            throw new HttpException(422, 'Enter your current account password to enable two-factor authentication.');
-        }
-
         if (strlen($secret) < 16 || strlen($secret) > 64 || preg_match('/[^A-Za-z2-7]/', $secret) || !Totp::verify($secret, $code)) {
             throw new HttpException(422, 'Invalid two-factor code. Scan the QR again and retry.');
         }
