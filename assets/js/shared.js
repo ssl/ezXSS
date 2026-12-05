@@ -239,7 +239,7 @@
     if (present.screenshot && shot && (shot.url || shot.value)) {
       var src = shot.type === "file" ? shot.url : shot.value;
       shotCard =
-        '<div class="card" style="margin-top:var(--space-lg)">' +
+        '<div class="card card--shot" style="margin-top:var(--space-lg)">' +
           '<div class="card__head"><h2 class="card__title">Screenshot</h2></div>' +
           '<div class="screenshot-frame"><img src="' + esc(src) + '" alt="Captured screenshot" style="display:block;width:100%;height:auto"></div>' +
         "</div>";

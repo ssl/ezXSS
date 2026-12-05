@@ -21,6 +21,30 @@ class Compression
     }
 
     /**
+     * Decode a posted screenshot to PNG bytes, or null when it is not a complete PNG.
+     *
+     * @param string $raw
+     * @return string|null
+     */
+    public static function decodeScreenshotPng($raw)
+    {
+        $b64 = preg_replace('#^data:image/\w+;base64,#i', '', (string) $raw);
+        $b64 = rtrim(strtr(preg_replace('/\s+/', '', $b64), '-_', '+/'), '=');
+        if ($b64 === '' || strlen($b64) % 4 === 1) {
+            return null;
+        }
+        $pad = (4 - strlen($b64) % 4) % 4;
+        $decoded = base64_decode($b64 . str_repeat('=', $pad), true);
+        if ($decoded === false || $decoded === '') {
+            return null;
+        }
+        if (substr($decoded, 0, 8) !== "\x89PNG\r\n\x1a\n") {
+            return null;
+        }
+        return $decoded;
+    }
+
+    /**
      * Compress a plain text blob; '' passes through.
      *
      * @param string $value

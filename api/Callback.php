@@ -597,9 +597,9 @@ class CallbackController extends Controller
             if (strlen($raw) > (int) (self::LIMIT_SCREENSHOT * 1.4) + 64) {
                 return;
             }
-            $decoded = base64_decode(preg_replace('#^data:image/\w+;base64,#i', '', $raw), true);
-            if ($decoded === false || $decoded === '') {
-                throw new Exception('Invalid screenshot data posted to callback');
+            $decoded = Compression::decodeScreenshotPng($raw);
+            if ($decoded === null) {
+                return;
             }
             if (strlen($decoded) > self::LIMIT_SCREENSHOT) {
                 return;
