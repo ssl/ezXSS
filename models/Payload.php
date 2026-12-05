@@ -130,6 +130,7 @@ class Payload extends Model
         $id = (int) self::query()->insert(array(
             'identifier' => $identifier,
             'user_id'    => (int) $userId,
+            'beacon'     => Setting::enabled('beacon_fallback') ? 1 : 0,
         ));
 
         self::initCollect($id);
