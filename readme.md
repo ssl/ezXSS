@@ -23,7 +23,7 @@ Once an ezXSS payload is placed, the user must wait until it is triggered, at wh
 * Custom payload links to distinguish insert points
 * Extract additional paths, automatic (recursive) spider, block, whitelist and more filters
 * No-JS CSP beacons that still catch a blocked hit and reveal which CSP directives are allowed
-* Extensions that can add or edit ezXSS payload functions (check out [ezXSS-extensions](https://github.com/ssl/ezXSS-extensions))
+* Extensions for the server (PHP) and for payloads (JavaScript), see [ezXSS-extensions](https://github.com/ssl/ezXSS-extensions)
 * Secure your login with Two-factor (2FA)
 * Every function behind a JSON API
 * The following information can be collected on a vulnerable page:
@@ -54,6 +54,11 @@ Once an ezXSS payload is placed, the user must wait until it is triggered, at wh
 ## Installation
 ezXSS is ez to install with Apache, NGINX or Docker
 visit the [wiki](https://github.com/ssl/ezXSS/wiki) for installation instructions.
+
+## Try it without installing
+Create a free account on [ezxss.com](https://ezxss.com). No domain or server needed.
+
+Some features are limited on the hosted service. Use it to check if ezXSS fits your work before you install it yourself.
 
 ## Sponsors
 Maintenance of this project is made possible by all the contributors and sponsors.
