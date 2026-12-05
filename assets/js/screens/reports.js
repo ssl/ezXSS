@@ -432,6 +432,40 @@ window.EZ = window.EZ || {};
   }
   var COOKIES_JSON_BTN = headBtn("r-copy-cookies", "Copy cookies as JSON",
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-1" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  function readableBtn(target) {
+    return '<button class="copyfield__btn" type="button" data-readable="' + target + '" aria-pressed="false" aria-label="Show readable" title="Show readable">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13" stroke-linecap="round"/></svg></button>';
+  }
+
+  function deepParse(v, depth) {
+    if (depth > 5) { return v; }
+    if (typeof v === "string") {
+      var t = v.trim();
+      var c = t.charAt(0);
+      if (c === "{" || c === "[" || c === '"') {
+        try { return deepParse(JSON.parse(t), depth + 1); } catch (e) { return v; }
+      }
+      return v;
+    }
+    if (Array.isArray(v)) { return v.map(function (x) { return deepParse(x, depth + 1); }); }
+    if (v && typeof v === "object") {
+      var o = {};
+      Object.keys(v).forEach(function (k) { o[k] = deepParse(v[k], depth + 1); });
+      return o;
+    }
+    return v;
+  }
+
+  function readableStore(raw) {
+    if (!raw) { return ""; }
+    var parsed = deepParse(raw, 0);
+    if (parsed === raw) { return ""; }
+    try {
+      var out = JSON.stringify(parsed, null, 2);
+      return (out === raw || out === "{}" || out === "[]") ? "" : out;
+    } catch (e) { return ""; }
+  }
+
   var RENDER_DOM_BTN = headBtn("r-render-dom", "Render HTML as a page",
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18" stroke-linecap="round"/><circle cx="6" cy="6.5" r=".6" fill="currentColor"/></svg>');
 
@@ -515,7 +549,9 @@ window.EZ = window.EZ || {};
     }).join("");
   }
 
-  function cspPolicyRows(policy, payload) {
+  var CSP_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function cspPolicyRows(policy, payload, more) {
     var host = String(payload || "").split("/")[0] || location.hostname;
     var a = EZ.csp.analyze(policy, host);
     if (!a.policies) { return ""; }
@@ -528,10 +564,12 @@ window.EZ = window.EZ || {};
     var ledger = rows
       ? '<div class="cspled">' + rows + "</div>"
       : '<div class="cspled cspled--clear">No notable weaknesses.</div>';
-    return '<div class="frow frow--block"><div class="field--copy">' +
-      EZ.ui.copyHead("Content-Security-Policy", "#r-csp", "") +
-      '<div class="datablk"><div class="datablk__body mono" id="r-csp" tabindex="0">' + util.escapeHtml(policy) + "</div>" + ledger + "</div>" +
-      "</div></div>";
+    var toggle = '<button class="copyfield__btn csptoggle" type="button" data-csp-toggle aria-expanded="false" aria-label="Show CSP analysis">' + CSP_CHEVRON + "</button>";
+    return '<div class="cspblk"><div class="frow frow--block"><div class="field--copy">' +
+      EZ.ui.copyHead("Content-Security-Policy", "#r-csp", toggle) +
+      '<div class="datablk"><div class="datablk__body mono" id="r-csp" tabindex="0">' + util.escapeHtml(policy) + "</div>" +
+      '<div class="cspmore">' + ledger + "</div></div>" +
+      "</div></div>" + (more ? '<div class="cspmore">' + more + "</div>" : "") + "</div>";
   }
 
   var SEC_FETCH_FIELDS = [
@@ -540,7 +578,7 @@ window.EZ = window.EZ || {};
     { key: "dest", label: "Destination", header: "Sec-Fetch-Dest" },
     { key: "user", label: "User gesture", header: "Sec-Fetch-User" }
   ];
-  var SEC_FETCH_TRIVIAL = { site: "same-origin", mode: "cors", dest: "empty" };
+  var SEC_FETCH_TRIVIAL = { site: "cross-site", mode: "cors", dest: "empty" };
   function secFetchRow(rep) {
     var sf = (rep.meta && rep.meta.sec_fetch) || {};
     var present = SEC_FETCH_FIELDS.filter(function (f) {
@@ -569,9 +607,10 @@ window.EZ = window.EZ || {};
     var isProbe = !!(csp && csp.probe);
     var policy = (csp && typeof csp.policy === "string") ? csp.policy : "";
     var cspOff = (csp && csp.collected === false) || policy === "Not collected";
-    var rows = (!cspOff && policy) ? cspPolicyRows(policy, rep.payload) : "";
+    var hasPolicy = !cspOff && !!policy;
+    var rows = "";
     if (!isProbe && !permitted.length && !chKeys.length) {
-      if (rows) { return rows; }
+      if (hasPolicy) { return cspPolicyRows(policy, rep.payload, ""); }
       return cspOff ? "" : dataRow("CSP", '<span class="muted">No CSP detected</span>');
     }
     if (isProbe) {
@@ -594,7 +633,8 @@ window.EZ = window.EZ || {};
       rows += dataRow("Last signal", '<time class="faint">' +
         util.escapeHtml(fmtDateTime(csp.last_seen) + " " + MID + " " + EZ.format.fmtAgo(csp.last_seen)) + "</time>");
     }
-    return rows + dataRow("Source", util.escapeHtml(isProbe ? "No-JS CSP probe" : (csp.inferred === true ? "Inferred from beacon" : "Page report")));
+    rows += dataRow("Source", util.escapeHtml(isProbe ? "No-JS CSP probe" : (csp.inferred === true ? "Inferred from beacon" : "Page report")));
+    return hasPolicy ? cspPolicyRows(policy, rep.payload, rows) : rows;
   }
 
   function renderDetail(root, rep) {
@@ -626,13 +666,18 @@ window.EZ = window.EZ || {};
     rows += infoRow("User Agent", "r-ua", util.escapeHtml(rep.useragent || DASH), { mono: true });
 
     rows += dataBlock("Cookies", "r-cookies", rep.cookies || "", (rep.cookies ? COOKIES_JSON_BTN : ""));
-    rows += dataBlock("Local Storage", "r-localstorage", stringifyStore(rep.localstorage), "");
-    rows += dataBlock("Session Storage", "r-sessionstorage", stringifyStore(rep.sessionstorage), "");
+    var storeViews = {};
+    [["Local Storage", "r-localstorage", rep.localstorage], ["Session Storage", "r-sessionstorage", rep.sessionstorage]].forEach(function (s) {
+      var raw = stringifyStore(s[2]);
+      var readable = readableStore(raw);
+      if (readable) { storeViews[s[1]] = { raw: raw, readable: readable }; }
+      rows += dataBlock(s[0], s[1], raw, readable ? readableBtn(s[1]) : "");
+    });
     rows += domRow(rep);
-    rows += renderData(rep.extra);
     rows += cspRows(rep);
     rows += secFetchRow(rep);
     rows += infoRow("Captured", "r-captured", util.escapeHtml(fmtDateTime(rep.created_at)), { suffix: util.escapeHtml(EZ.format.fmtAgo(rep.created_at)) });
+    rows += renderData(rep.extra);
 
     var card =
       '<div class="card">' +
@@ -659,6 +704,27 @@ window.EZ = window.EZ || {};
     dom.on(el("r-delete"), "click", function () { deleteReport(rep); });
     dom.on(el("r-archive"), "click", function () { archiveReport(rep); });
     if (canShare) { dom.on(el("r-share"), "click", function () { openShareModal(rep.id); }); }
+    dom.qsa("[data-readable]", root).forEach(function (btn) {
+      dom.on(btn, "click", function () {
+        var id = btn.getAttribute("data-readable");
+        var target = el(id);
+        var view = storeViews[id];
+        if (!target || !view) { return; }
+        var on = btn.getAttribute("aria-pressed") !== "true";
+        target.textContent = on ? view.readable : view.raw;
+        btn.setAttribute("aria-pressed", String(on));
+        btn.setAttribute("aria-label", on ? "Show raw" : "Show readable");
+        btn.setAttribute("title", on ? "Show raw" : "Show readable");
+      });
+    });
+    dom.qsa("[data-csp-toggle]", root).forEach(function (btn) {
+      dom.on(btn, "click", function () {
+        var blk = btn.closest(".cspblk");
+        var open = blk.classList.toggle("is-open");
+        btn.setAttribute("aria-expanded", String(open));
+        btn.setAttribute("aria-label", open ? "Hide CSP analysis" : "Show CSP analysis");
+      });
+    });
     dom.on(el("r-copy-cookies"), "click", function () { copyCookiesAsJson(rep.cookies || ""); });
     dom.on(el("r-render-dom"), "click", function () { renderDom(rep); });
 

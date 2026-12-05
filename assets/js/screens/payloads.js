@@ -65,7 +65,7 @@ window.EZ = window.EZ || {};
 
   function loadList(r) {
     setTitle("Payloads");
-    listState = { page: 1, user: "" };
+    listState = { page: 1, user: "", search: "" };
     var admin = canManageUsers();
     var ownerHead = admin ? "<th>Owner</th>" : "";
     var ownerFilter = admin
@@ -73,11 +73,16 @@ window.EZ = window.EZ || {};
       : "";
     r.innerHTML =
       '<div class="toolbar">' +
-        '<span class="faint pl-lede" style="font-size:var(--text-sm);flex:1 1 220px;min-width:0">Every payload is served at its own domain/path. Pick one to configure what it collects.</span>' +
-        ownerFilter +
-        (util.can("payload.create")
-          ? '<button class="btn btn--primary" id="pl-create" type="button">Create payload</button>'
-          : "") +
+        '<div class="search">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>' +
+          '<input class="input" id="pl-search" type="search" placeholder="Search payloads...">' +
+        "</div>" +
+        '<div class="toolbar__group">' +
+          ownerFilter +
+          (util.can("payload.create")
+            ? '<button class="btn btn--primary" id="pl-create" type="button">Create payload</button>'
+            : "") +
+        "</div>" +
       "</div>" +
       '<div class="tablewrap"><table class="data">' +
         "<thead><tr><th>Payload</th>" + ownerHead + "<th>Pages</th><th>Filters</th><th>Mode</th></tr></thead>" +
@@ -89,6 +94,13 @@ window.EZ = window.EZ || {};
     if (create) {
       dom.on(create, "click", openCreateModal);
     }
+
+    var searchBox = el("pl-search");
+    dom.on(searchBox, "input", util.debounce(function () {
+      listState.search = searchBox.value.trim();
+      listState.page = 1;
+      loadPage();
+    }, 300));
 
     if (admin) {
       ensureUserMap().then(function () {
@@ -148,6 +160,7 @@ window.EZ = window.EZ || {};
     var tb = el("pl-tbody");
     if (tb) { tb.innerHTML = '<tr><td colspan="' + listCols() + '" class="faint">' + EZ.ui.loading() + '</td></tr>'; }
     var q = "?page=" + listState.page + "&per_page=" + LIST_PER_PAGE +
+      (listState.search ? "&q=" + encodeURIComponent(listState.search) : "") +
       (canManageUsers() && listState.user ? "&user=" + encodeURIComponent(listState.user) : "");
     EZ.api.get("/payloads" + q).then(function (res) {
       paintList(res.data || []);

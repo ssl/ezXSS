@@ -211,11 +211,13 @@
     if (present.localstorage) { rows += dataBlock("Local Storage", stringifyStore(report.localstorage)); }
     if (present.sessionstorage) { rows += dataBlock("Session Storage", stringifyStore(report.sessionstorage)); }
     if (present.dom) { rows += dataBlock("DOM", report.dom || ""); }
-    if (present.extra) { rows += renderData(report.extra); }
-    if (present.csp) { rows += dataBlock("Content-Security-Policy", report.csp || ""); }
+    if (present.csp && report.csp && report.csp !== "Not collected") {
+      rows += dataBlock("Content-Security-Policy", report.csp);
+    }
     if (present.created_at) {
       rows += infoRow("Captured", esc(fmtDateTime(report.created_at)), { suffix: esc(fmtAgo(report.created_at)) });
     }
+    if (present.extra) { rows += renderData(report.extra); }
 
     if (rows === "") {
       rows = '<p class="field-hint">This share exposes no fields.</p>';
@@ -229,7 +231,6 @@
             ? '<span class="chip-id" title="' + esc(report.payload || "") + '">' + esc(report.payload || DASH) + "</span>"
             : "") +
         "</div>" +
-        '<p class="field-hint" style="margin-bottom:var(--space-md)">A read-only snapshot shared from ezXSS. Only the fields below were included.</p>' +
         '<div class="freport">' + rows + "</div>" +
       "</div>";
 

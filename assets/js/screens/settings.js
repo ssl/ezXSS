@@ -122,7 +122,7 @@ window.EZ = window.EZ || {};
             '<option value="base64"' + (storeScreenshot === "base64" ? " selected" : "") + ">Store in database</option></select>") +
         formrow("Inline-DOM size limit", "DOMs larger than this are fetched on demand instead of shown inline (0 = always inline).",
           '<input class="input mono" type="number" min="0" data-field="dom_threshold" style="max-width:200px" value="' + util.escapeHtml(String(s.dom_threshold != null ? s.dom_threshold : 0)) + '">') +
-        formrow("Max callback size (KB)", "Reports larger than this split their DOM/screenshot into separate requests so a request body limit isn't hit (0 = never split). Set it to whatever your server or proxy allows.",
+        formrow("Max callback size (KB)", "Larger reports are split into requests. 0 = never. Match your server or proxy limit.",
           '<input class="input mono" type="number" min="0" data-field="callback_max_body_kb" style="max-width:200px" value="' + util.escapeHtml(String(s.callback_max_body_kb != null ? s.callback_max_body_kb : 0)) + '">', true) +
       "</div>";
 
@@ -434,7 +434,6 @@ window.EZ = window.EZ || {};
     users: "User & account changes", settings: "Settings changes", alerts: "Alerts sent"
   };
   var logPage = 1;
-  var logUserMap = {};
   var logFilters = { user: "", type: "", from: "", to: "", search: "" };
 
   function renderLogs(s) {
@@ -455,10 +454,6 @@ window.EZ = window.EZ || {};
     p.innerHTML =
       '<div class="card" data-endpoint="/settings/update" style="margin-bottom:var(--space-lg)">' +
         '<div class="card__head"><h2 class="card__title">Audit log</h2><span class="tag tag--muted">System</span></div>' +
-        '<p class="field-hint" style="margin-bottom:var(--space-md)">Record who did what in the panel. ' +
-          'Pick which actions to keep an audit trail of; each is off by default and only logs while its switch is on. ' +
-          'Entries appear below.</p>' +
-        '<p class="field-hint" id="logs-readout" style="margin-bottom:var(--space-md)"></p>' +
         toggleRows +
       "</div>" +
       (util.can("log.view") ?
@@ -475,12 +470,6 @@ window.EZ = window.EZ || {};
         '<div id="logs-body">' + EZ.ui.loading() + '</div>' +
       "</div>" : "");
 
-    paintReadout(cats);
-
-    LOG_CATS.forEach(function (c) {
-      var input = p.querySelector('input[data-field="log_' + c + '"]');
-      if (input) { dom.on(input, "change", function () { refreshReadout(); }); }
-    });
     EZ.autosave.snapshot(p);
 
     if (util.can("log.view")) {
@@ -513,8 +502,6 @@ window.EZ = window.EZ || {};
     EZ.api.get("/users?all=1").then(function (res) {
       var sel = el("logf-user");
       if (!sel) { return; }
-      logUserMap = {};
-      (res.data || []).forEach(function (u) { logUserMap[u.id] = u.username; });
       var opts = '<option value="">All users</option><option value="0">Not logged in</option>';
       opts += (res.data || []).map(function (u) {
         return '<option value="' + u.id + '">' + util.escapeHtml(u.username) + "</option>";
@@ -530,26 +517,6 @@ window.EZ = window.EZ || {};
       var n = el(id); if (n) { n.value = ""; }
     });
     loadLogs(1);
-  }
-
-  function refreshReadout() {
-    var cats = {};
-    LOG_CATS.forEach(function (c) {
-      var input = document.querySelector('#screen-settings input[data-field="log_' + c + '"]');
-      cats[c] = !!(input && input.checked);
-    });
-    paintReadout(cats);
-  }
-
-  function paintReadout(cats) {
-    var ro = el("logs-readout");
-    if (!ro) { return; }
-    var on = LOG_CATS.filter(function (c) { return cats[c]; }).map(function (c) { return LOG_CAT_LABEL[c]; });
-    if (!on.length) {
-      ro.innerHTML = "Nothing is being logged yet.";
-    } else {
-      ro.innerHTML = 'Currently logging: <span class="tagrow">' + on.map(function (l) { return '<span class="tag tag--muted">' + util.escapeHtml(l) + "</span>"; }).join("") + "</span>";
-    }
   }
 
   function dateToUnix(value, endOfDay) {
@@ -581,9 +548,9 @@ window.EZ = window.EZ || {};
     });
   }
 
-  function userLabel(id) {
-    if (id === 0 || id === "0") { return "-"; }
-    return logUserMap[id] ? logUserMap[id] : "#" + id;
+  function userLabel(r) {
+    if (r.username) { return r.username; }
+    return r.user_id ? "(deleted user)" : "-";
   }
 
   function paintLogs(rows, pg) {
@@ -598,8 +565,7 @@ window.EZ = window.EZ || {};
     var body = rows.map(function (r) {
       var typeCell = r.type ? '<span class="tag tag--muted">' + util.escapeHtml(LOG_CAT_LABEL[r.type] || r.type) + "</span>" : '<span class="faint">-</span>';
       return "<tr>" +
-        '<td class="mono faint">' + util.escapeHtml(String(r.id)) + "</td>" +
-        '<td class="faint">' + util.escapeHtml(userLabel(r.user_id)) + "</td>" +
+        '<td class="faint">' + util.escapeHtml(userLabel(r)) + "</td>" +
         "<td>" + typeCell + "</td>" +
         "<td>" + util.escapeHtml(r.description || "") + "</td>" +
         '<td class="mono faint">' + util.escapeHtml(r.ip || "") + "</td>" +
@@ -608,7 +574,7 @@ window.EZ = window.EZ || {};
     }).join("");
     b.innerHTML =
       '<div class="tablewrap"><table class="data">' +
-        "<thead><tr><th>ID</th><th>User</th><th>Category</th><th>Event</th><th>IP</th><th>Time</th></tr></thead>" +
+        "<thead><tr><th>User</th><th>Category</th><th>Event</th><th>IP</th><th>Time</th></tr></thead>" +
         "<tbody>" + body + "</tbody></table></div>" +
       '<div class="pagination" id="logs-pagination"></div>';
     EZ.ui.renderPager(el("logs-pagination"), pg, function (p) { loadLogs(p); });

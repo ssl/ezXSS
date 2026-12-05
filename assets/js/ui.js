@@ -510,6 +510,42 @@ window.EZ = window.EZ || {};
     return cells;
   }
 
+  /* Readable view of a stored value (localStorage / sessionStorage): JSON strings are parsed
+     at every level. Returns "" when there is nothing more readable than the raw text. */
+  function deepParse(v, depth) {
+    if (depth > 5) { return v; }
+    if (typeof v === "string") {
+      var t = v.trim();
+      var c = t.charAt(0);
+      if (c === "{" || c === "[" || c === '"') {
+        try { return deepParse(JSON.parse(t), depth + 1); } catch (e) { return v; }
+      }
+      return v;
+    }
+    if (Array.isArray(v)) { return v.map(function (x) { return deepParse(x, depth + 1); }); }
+    if (v && typeof v === "object") {
+      var o = {};
+      Object.keys(v).forEach(function (k) { o[k] = deepParse(v[k], depth + 1); });
+      return o;
+    }
+    return v;
+  }
+
+  function readableStore(raw) {
+    if (!raw) { return ""; }
+    var parsed = deepParse(raw, 0);
+    if (parsed === raw) { return ""; }
+    try {
+      var out = JSON.stringify(parsed, null, 2);
+      return (out === raw || out === "{}" || out === "[]") ? "" : out;
+    } catch (e) { return ""; }
+  }
+
+  function readableBtn(targetId) {
+    return '<button class="copyfield__btn" type="button" data-readable="' + targetId + '" aria-pressed="false" aria-label="Show readable" title="Show readable">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13" stroke-linecap="round"/></svg></button>';
+  }
+
   function renderPager(box, meta, onPage) {
     if (!box) { return; }
     meta = meta || {};
@@ -523,25 +559,31 @@ window.EZ = window.EZ || {};
     var from = perPage ? (page - 1) * perPage + 1 : 1;
     var to = perPage ? Math.min(total, page * perPage) : total;
 
-    var btns = "";
+    var CHEV_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var CHEV_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    var pagesHtml = "";
     if (pages > 1) {
       var cells = "";
       pageCells(page, pages).forEach(function (c) {
         if (c === "gap") {
-          cells += '<span class="pagination__gap" aria-hidden="true">...</span>';
+          cells += '<span class="pagination__gap" aria-hidden="true">…</span>';
         } else {
-          cells += '<button type="button" data-page="' + c + '" aria-current="' + (c === page ? "true" : "false") + '">' + c + "</button>";
+          cells += '<button type="button" class="pagination__num" data-page="' + c + '" aria-current="' + (c === page ? "true" : "false") +
+            '" aria-label="Page ' + c + '">' + c + "</button>";
         }
       });
-      btns += '<button type="button" class="pagination__step" data-page="' + (page - 1) + '"' + (page <= 1 ? " disabled" : "") + ">Prev</button>" +
-        '<div class="pagination__scroll">' + cells + "</div>" +
-        '<button type="button" class="pagination__step" data-page="' + (page + 1) + '"' + (page >= pages ? " disabled" : "") + ">Next</button>";
+      pagesHtml =
+        '<button type="button" class="pagination__step" data-page="' + (page - 1) + '"' + (page <= 1 ? " disabled" : "") + ' aria-label="Previous page">' +
+          CHEV_PREV + '<span class="pagination__label">Prev</span></button>' +
+        '<div class="pagination__list">' + cells + "</div>" +
+        '<button type="button" class="pagination__step" data-page="' + (page + 1) + '"' + (page >= pages ? " disabled" : "") + ' aria-label="Next page">' +
+          '<span class="pagination__label">Next</span>' + CHEV_NEXT + "</button>";
     }
 
     box.innerHTML =
-      '<span class="faint" style="font-size:var(--text-sm)">Showing ' + from + "-" + to +
-        " of " + total.toLocaleString() + (meta.capped ? "+" : "") + "</span>" +
-      '<div class="pagination__pages">' + btns + "</div>";
+      '<p class="pagination__summary">' + from + "–" + to + " of " + total.toLocaleString() + (meta.capped ? "+" : "") + "</p>" +
+      (pagesHtml ? '<nav class="pagination__pages" aria-label="Pagination">' + pagesHtml + "</nav>" : "");
 
     dom.qsa("button[data-page]", box).forEach(function (b) {
       if (b.disabled) { return; }
@@ -675,6 +717,8 @@ window.EZ = window.EZ || {};
     closeModalById: function (id) { var m = document.getElementById(id); if (m) { closeModal(m); } },
     confirm: confirmDialog,
     renderPager: renderPager,
+    readableStore: readableStore,
+    readableBtn: readableBtn,
     fieldMsg: fieldMsg,
     copyBtn: copyBtn,
     copyHead: copyHead,

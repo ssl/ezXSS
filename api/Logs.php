@@ -31,11 +31,31 @@ class LogsController extends Controller
         $offset = ($page - 1) * $perPage;
         $filters = $this->filters();
 
+        $rows = Log::listPaged($perPage, $offset, $filters);
+
+        $ids = array();
+        foreach ($rows as $row) {
+            $uid = (int) $row['user_id'];
+            if ($uid > 0) {
+                $ids[$uid] = $uid;
+            }
+        }
+        $names = array();
+        if ($ids) {
+            $found = Log::query()->from('users')->select(array('id', 'username'))
+                ->whereRaw('id IN (' . implode(',', $ids) . ')')->get();
+            foreach ($found as $u) {
+                $names[(int) $u['id']] = (string) $u['username'];
+            }
+        }
+
         $data = array();
-        foreach (Log::listPaged($perPage, $offset, $filters) as $row) {
+        foreach ($rows as $row) {
+            $uid = (int) $row['user_id'];
             $data[] = array(
                 'id'          => (int) $row['id'],
-                'user_id'     => (int) $row['user_id'],
+                'user_id'     => $uid,
+                'username'    => isset($names[$uid]) ? $names[$uid] : null,
                 'type'        => (string) (isset($row['type']) ? $row['type'] : ''),
                 'description' => (string) $row['description'],
                 'ip'          => (string) $row['ip'],

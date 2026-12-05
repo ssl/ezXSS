@@ -511,7 +511,6 @@ window.EZ = window.EZ || {};
     var reqWrap = el("sess-requests-wrap"); if (reqWrap) { reqWrap.hidden = true; }
     var out = el("console-out");
     if (out) { out.innerHTML = '<div class="console__line"><span class="out faint">Select a session to stream its console output.</span></div>'; }
-    setText("sess-foot", "Commands are queued and delivered to the client on its next ping.");
   }
 
   function setText(id, text) { var n = el(id); if (n) { n.textContent = text; } }
@@ -571,7 +570,6 @@ window.EZ = window.EZ || {};
 
     setConsoleVisible(true);
     applyConsoleMode();
-    setText("sess-foot", "Commands are queued and delivered to the client on its next ping.");
 
     renderConsole(s.console || "");
 
@@ -697,6 +695,22 @@ window.EZ = window.EZ || {};
       util.escapeHtml(v) + "</textarea></div></div>";
   }
 
+  /* localStorage / sessionStorage: same readable toggle as the report page. */
+  var REQ_STORE_VIEWS = {};
+  function reqStoreBlock(label, id, value) {
+    var raw = value;
+    if (raw && typeof raw === "object") { try { raw = JSON.stringify(raw); } catch (e) { raw = String(raw); } }
+    raw = (raw == null) ? "" : String(raw);
+    var readable = EZ.ui.readableStore(raw);
+    if (!readable) { return reqBlock(label, id, value); }
+    var text = (value && typeof value === "object") ? JSON.stringify(value, null, 2) : raw;
+    REQ_STORE_VIEWS[id] = { raw: text, readable: readable };
+    return '<div class="frow frow--block"><div class="field--copy">' +
+      EZ.ui.copyHead(util.escapeHtml(label), "#" + id, EZ.ui.readableBtn(id)) +
+      '<textarea spellcheck="false" class="input mono" rows="5" id="' + id + '" readonly>' +
+      util.escapeHtml(text) + "</textarea></div></div>";
+  }
+
   function paintRequestDetail(r) {
     var body = el("request-drawer-body");
     if (!body) { return; }
@@ -709,12 +723,25 @@ window.EZ = window.EZ || {};
         reqDataRow("User-agent", ua) +
         reqBlock("Cookies", "req-cookies", r.cookies) +
         reqDomBlock(r.dom) +
-        reqBlock("localStorage", "req-localstorage", r.localstorage) +
-        reqBlock("sessionStorage", "req-sessionstorage", r.sessionstorage) +
+        reqStoreBlock("localStorage", "req-localstorage", r.localstorage) +
+        reqStoreBlock("sessionStorage", "req-sessionstorage", r.sessionstorage) +
         reqBlock("Console", "req-console", r.console) +
       "</div>";
     var renderBtn = el("req-render-dom");
     if (renderBtn) { dom.on(renderBtn, "click", function () { EZ.ui.openDomViewer(r.dom || ""); }); }
+    dom.qsa("[data-readable]", body).forEach(function (btn) {
+      dom.on(btn, "click", function () {
+        var id = btn.getAttribute("data-readable");
+        var target = el(id);
+        var view = REQ_STORE_VIEWS[id];
+        if (!target || !view) { return; }
+        var on = btn.getAttribute("aria-pressed") !== "true";
+        target.value = on ? view.readable : view.raw;
+        btn.setAttribute("aria-pressed", String(on));
+        btn.setAttribute("aria-label", on ? "Show raw" : "Show readable");
+        btn.setAttribute("title", on ? "Show raw" : "Show readable");
+      });
+    });
   }
 
   function applyConsoleMode() {

@@ -165,7 +165,7 @@
         { "m": "GET", "p": "/api/dashboard", "a": "Cap: report.view or session.view", "params": "-", "d": "The dashboard stat tiles (admins read the cached global aggregate; others get a scoped live aggregate)." },
         { "m": "GET", "p": "/api/dashboard/common", "a": "Cap: report.view", "params": "query: field (origins|ips|cookies|browsers|payloads)", "d": "Top-10 most-common {value,count} for one field." },
         { "m": "GET", "p": "/api/dashboard/version", "a": "Cap: report.view", "params": "-", "d": "Current vs latest ezXSS version (cached) for the update card." },
-        { "m": "GET", "p": "/api/logs", "a": "Cap: log.view", "params": "query: page, per_page, user, type, from, to, search", "d": "Paginated, filterable audit log (newest first). Pagination in meta." }
+        { "m": "GET", "p": "/api/logs", "a": "Cap: log.view", "params": "query: page, per_page, user, type, from, to, search", "d": "Paginated, filterable audit log (newest first). Each entry carries user_id and username (null when the user no longer exists). Pagination in meta." }
       ]
     },
     {
