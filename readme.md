@@ -9,6 +9,9 @@
   <img src="https://img.shields.io/github/license/ssl/ezXSS?style=flat">
 </p>
 <hr>
+
+**Bahasa Indonesia:** [Baca versi bahasa Indonesia](readme.id.md)
+
 ezXSS is a tool that is designed to help find and exploit cross-site scripting (XSS) vulnerabilities. One of the key features of ezXSS is its ability to identify and exploit blind XSS vulnerabilities, which can be difficult to find using traditional methods.
 <br><br>
 Once an ezXSS payload is placed, the user must wait until it is triggered, at which point ezXSS will store and alert the user all the information of the vulnerable page. These reports can then be used to further identify and track important data. Payloads can even be updated to make the XSS persistent, allowing to track the infected user over all visited pages and open a reverse proxy.
